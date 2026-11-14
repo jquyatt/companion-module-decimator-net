@@ -1,0 +1,13 @@
+# Decimator connection
+
+This is the unofficial, project-specific `decimator-net` module. Connect it to a local `decimator-net` server on the same Mac as Companion and keep the server's default loopback binding when both run on one host. For remote use, bind the service to a trusted interface with `DECIMATOR_NET_API_TOKEN` set to a random value of at least 32 characters, and use a private VPN or TLS proxy. Enter the same token in this connection's secret field. Enter the device serial from `/api/status`; use one Companion connection per converter. Actions that change settings target the configured serial; HX actions require an MD-HX and LX output mode requires an MD-LX.
+
+Actions cover the mapped HX routing, output, scaler, TPG, test-audio, setup, overlay, and Audio Meters controls, plus MD-LX output mode. Feedbacks report whether the selected device is online, whether SDI or HDMI input is locked, and whether service polling, USB discovery, or the selected-device read failed. Variables expose model, serial, firmware, input lock/format, routes, scaler and output configuration, overlay state, Audio Meters settings, sample time, and the matching error details.
+
+Graticule controls (including the three observed geometry actions), all four Aspect menus, and the 16-character printable-ASCII UMD text field are available through the service. The variables `umd_text_bytes_hex` and `umd_text_escaped` expose the 16 stored UMD bytes and make non-printable codes visible. A front-panel test confirmed that NUL terminates the rendered overlay while later bytes remain stored; replacing NUL with a double quote revealed the suffix in QuickTime and Companion. Genlock, the complete UMD character repertoire, and shorter-label visual behavior remain unmapped. The web/service coverage notes record current evidence and remaining hardware checks.
+
+Firmware updating is outside this project's scope; the firmware variable is read-only.
+
+The explicit **Apply configuration profile (JSON)** action accepts a version 1 `decimator-net-profile` JSON object exported by the web panel's Setup page. It targets only this connection's configured serial and exposes the outcome in `profile_apply_result` and `profile_apply_error`. Steps run in order through the service's normal validated setters; if a later step fails, earlier successful changes remain applied. Profile format: `docs/config-profile-format.md` in the `decimator-net` project.
+
+The secret token is sent as a bearer credential for status polling, control actions, and profile application. Without a token, only a loopback-bound service can start.

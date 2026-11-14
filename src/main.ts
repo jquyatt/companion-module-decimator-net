@@ -1,0 +1,731 @@
+import {
+  InstanceBase,
+  InstanceStatus,
+  type SomeCompanionConfigField,
+} from '@companion-module/base'
+
+type Config = { baseUrl: string; serial: string; pollInterval: number; apiToken?: string }
+type Device = {
+  serial: string
+  model: string
+  firmware?: string
+  register_version?: string
+  online: boolean
+  error?: string | null
+  observed_at?: string
+  last_seen_at?: string
+  inputs?: { sdi?: { locked?: boolean; display?: string }; hdmi?: { locked?: boolean; display?: string } }
+  configuration?: Record<string, unknown>
+}
+type Snapshot = { sampled_at?: string; discovery_error?: string | null; devices?: Device[] }
+type ActionOptions = Record<string, unknown>
+
+const SOURCE_CHOICES = [
+  { id: 0, label: 'SDI IN' },
+  { id: 1, label: 'HDMI IN' },
+  { id: 2, label: 'Scaler / TPG' },
+]
+const HDMI_TYPE_CHOICES = [
+  'DVI RGB 4:4:4', 'HDMI RGB 4:4:4, 2 channels', 'HDMI YCbCr 4:4:4, 2 channels',
+  'HDMI YCbCr 4:2:2, 2 channels', 'HDMI RGB 4:4:4, 8 channels',
+  'HDMI YCbCr 4:4:4, 8 channels', 'HDMI YCbCr 4:2:2, 8 channels',
+]
+const OVERLAY_TARGET_CHOICES = [
+  { id: 0, label: 'SDI IN' }, { id: 1, label: 'HDMI IN' },
+  { id: 2, label: 'Scaler / TPG' }, { id: 3, label: 'None' },
+]
+const LCD_OFF_TIME_CHOICES = [
+  '5 seconds', '15 seconds', '30 seconds', '1 minute',
+  '5 minutes', '10 minutes', '30 minutes', 'NEVER',
+]
+const RETURN_TO_STATUS_TIME_CHOICES = [...LCD_OFF_TIME_CHOICES]
+const SD_IN_ASPECT_CHOICES = ['4:3', '14:9', '16:9']
+const SD_OUT_ASPECT_CHOICES = ['4:3', '14:9', '16:9']
+const IN_IMAGE_ASPECT_CHOICES = [
+  'Input', '4:3 (1.333)', '14:9 (1.556)', '16:9 (1.778)',
+  '256:135 (1.896)', '64:87 (0.736)', '3:4 (0.75)', '1:1 (1)',
+  '5:4 (1.25)', '32:25 (1.28)', '192:145 (1.324)', '296:221 (1.339)',
+  '960:617 (1.556)', '467:300 (1.557)', '51:32 (1.594)', '307:192 (1.599)',
+  '8:5 (1.6)', '5:3 (1.667)', '53:30 (1.767)', '85:48 (1.771)',
+  '133:75 (1.773)', '71:40 (1.775)', '932:525 (1.775)', '341:192 (1.776)',
+  '683:384 (1.779)', '9:5 (1.8)', '64:35 (1.829)', '72:35 (2.057)',
+]
+const OUT_IMAGE_ASPECT_CHOICES = [
+  'AN or LB or PB', 'AN or CC', 'AN or LC or TC',
+  'AN or RC or BC', '16:9', 'Stretch',
+]
+const GRATICULE_COLOR_CHOICES = [
+  'None', 'Black (Transparent 50%)', 'Blue (Transparent 50%)',
+  'Green (Transparent 50%)', 'Cyan (Transparent 50%)', 'Red (Transparent 50%)',
+  'Magenta (Transparent 50%)', 'Yellow (Transparent 50%)', 'White (Transparent 50%)',
+  'Black (Transparent 25%)', 'Blue (Transparent 25%)', 'Green (Transparent 25%)',
+  'Cyan (Transparent 25%)', 'Red (Transparent 25%)', 'Magenta (Transparent 25%)',
+  'Yellow (Transparent 25%)', 'White (Transparent 25%)', 'Black (Transparent 0%)',
+  'Blue (Transparent 0%)', 'Green (Transparent 0%)', 'Cyan (Transparent 0%)',
+  'Red (Transparent 0%)', 'Magenta (Transparent 0%)', 'Yellow (Transparent 0%)',
+  'White (Transparent 0%)',
+]
+
+function choicesFromLabels(labels: unknown[], values?: number[]): { id: number; label: string }[] {
+  return labels.map((label, index) => ({ id: values?.[index] ?? index, label: String(label) }))
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {}
+}
+
+function umdDiagnostics(configuration: Record<string, unknown>): { bytesHex: string; escapedText: string } {
+  const registers = String(configuration.raw_registers_hex ?? '')
+  if (registers.length < 0xd0 * 2 || !/^[0-9a-f]+$/i.test(registers)) {
+    return { bytesHex: '', escapedText: '' }
+  }
+
+  const bytes = registers.slice(0xc0 * 2, 0xd0 * 2).match(/.{2}/g)?.map((byte) => Number.parseInt(byte, 16)) ?? []
+  if (bytes.length !== 16) return { bytesHex: '', escapedText: '' }
+
+  let textLength = bytes.length
+  while (textLength > 0 && bytes[textLength - 1] === 0x20) textLength -= 1
+  const escapedText = bytes.slice(0, textLength).map((byte) => {
+    if (byte === 0x5c) return '\\\\'
+    if (byte >= 0x20 && byte <= 0x7e) return String.fromCharCode(byte)
+    return `\\x${byte.toString(16).padStart(2, '0').toUpperCase()}`
+  }).join('')
+
+  return {
+    bytesHex: bytes.map((byte) => byte.toString(16).padStart(2, '0').toUpperCase()).join(' '),
+    escapedText,
+  }
+}
+
+function labelAt(options: unknown, code: unknown): string {
+  if (code === null || code === undefined || code === '') return ''
+  const index = Number(code)
+  return Array.isArray(options) && Number.isInteger(index) ? String(options[index] ?? '') : ''
+}
+export default class DecimatorInstance extends InstanceBase {
+  private config: Config = { baseUrl: 'http://127.0.0.1:8765', serial: '', pollInterval: 2000, apiToken: '' }
+  private snapshot: Snapshot = {}
+  private timer?: ReturnType<typeof setInterval>
+  private requestInFlight = false
+  private actionChoicesKey = ''
+  private serviceReachable = false
+
+  async init(config: Config): Promise<void> {
+    this.config = { ...this.config, ...config }
+    this.updateActions()
+    this.updateFeedbacks()
+    this.updateVariableDefinitions()
+    await this.poll()
+    this.startPolling()
+  }
+
+  async configUpdated(config: Config): Promise<void> {
+    this.config = { ...this.config, ...config }
+    await this.poll()
+    this.startPolling()
+  }
+
+  async destroy(): Promise<void> {
+    if (this.timer) clearInterval(this.timer)
+    this.timer = undefined
+  }
+
+  getConfigFields(): SomeCompanionConfigField[] {
+    return [
+      { type: 'textinput', id: 'baseUrl', label: 'decimator-net URL', default: 'http://127.0.0.1:8765', width: 8 },
+      { type: 'textinput', id: 'serial', label: 'Device serial (from decimator-net)', default: '', width: 8 },
+      { type: 'secret-text', id: 'apiToken', label: 'decimator-net API token', default: '', width: 8 },
+      { type: 'number', id: 'pollInterval', label: 'Status poll interval (ms)', default: 2000, min: 500, max: 10000, width: 4 },
+    ]
+  }
+
+  private apiHeaders(json = false): Record<string, string> {
+    const headers: Record<string, string> = {}
+    if (json) headers['Content-Type'] = 'application/json'
+    const token = this.config.apiToken?.trim()
+    if (token) headers.Authorization = `Bearer ${token}`
+    return headers
+  }
+
+  private selectedDevice(): Device | undefined {
+    return this.snapshot.devices?.find((device) => device.serial === this.config.serial)
+  }
+
+  private startPolling(): void {
+    if (this.timer) clearInterval(this.timer)
+    const delay = Math.max(500, Number(this.config.pollInterval) || 2000)
+    this.timer = setInterval(() => void this.poll(), delay)
+  }
+
+  private async poll(): Promise<void> {
+    if (this.requestInFlight) return
+    this.requestInFlight = true
+    try {
+      const response = await fetch(`${this.config.baseUrl.replace(/\/$/, '')}/api/status`, { headers: this.apiHeaders(), signal: AbortSignal.timeout(3000) })
+      if (!response.ok) throw new Error(`Status request returned HTTP ${response.status}`)
+      this.snapshot = await response.json() as Snapshot
+      this.serviceReachable = true
+      this.updateActionsIfDeviceOptionsChanged()
+      const device = this.selectedDevice()
+      const configuration = device?.configuration ?? {}
+      const umdDebug = umdDiagnostics(configuration)
+      const meterConfig = asRecord(configuration.audio_meters)
+      const graticuleConfig = asRecord(configuration.graticules)
+      const aspectCodes = asRecord(configuration.aspect_codes)
+      const audioPairs = asRecord(configuration.audio_pairs)
+      const online = Boolean(device?.online)
+      const optionLabel = (key: string, code: unknown) => labelAt(configuration[key], code)
+      if (device?.online) this.updateStatus(InstanceStatus.Ok)
+      else if (this.snapshot.discovery_error) this.updateStatus(InstanceStatus.ConnectionFailure, this.snapshot.discovery_error)
+      else this.updateStatus(InstanceStatus.UnknownWarning, device ? 'Selected device is offline' : 'Set a connected device serial')
+      this.setVariableValues({
+        model: device?.model ?? '', serial: device?.serial ?? '', firmware: device?.firmware ?? '',
+        register_version: device?.register_version ?? '',
+        service_error: '',
+        discovery_error: String(this.snapshot.discovery_error ?? ''),
+        device_error: String(device?.error ?? ''),
+        observed_at: device?.observed_at ?? '', last_seen_at: device?.last_seen_at ?? '',
+        online: online ? 'yes' : 'no',
+        sdi_locked: online && device?.inputs?.sdi?.locked ? 'yes' : 'no',
+        sdi_format: device?.inputs?.sdi?.display ?? '',
+        hdmi_locked: online && device?.inputs?.hdmi?.locked ? 'yes' : 'no',
+        hdmi_format: device?.inputs?.hdmi?.display ?? '',
+        sampled_at: this.snapshot.sampled_at ?? '',
+        sdi_output_source: String(configuration.sdi_output_source ?? ''),
+        hdmi_output_source: String(configuration.hdmi_output_source ?? ''),
+        scaler_source: String(configuration.scaler_source ?? ''),
+        scaler_reference: String(configuration.scaler_reference ?? ''),
+        scaler_output_format: String(configuration.scaler_output_format ?? ''),
+        scaler_routed: configuration.scaler_routed ? 'yes' : 'no',
+        lx_output_mode: String(configuration.output_mode ?? ''),
+        hdmi_output_type: String(configuration.hdmi_output_type ?? ''),
+        overlay_target: String(configuration.overlay_target ?? ''),
+        output_3g_sdi_level: configuration.output_3g_b ? 'B' : 'A',
+        output_1_loop: configuration.loop_enable ? 'yes' : 'no',
+        input_1080i_as_psf: configuration.psf_in_enable ? 'yes' : 'no',
+        horizontal_filter: String(configuration.horizontal_filter ?? ''),
+        motion_detect_level: String(configuration.motion_detect_level ?? ''),
+        horizontal_flip: configuration.horizontal_flip ? 'yes' : 'no',
+        vertical_flip: configuration.vertical_flip ? 'yes' : 'no',
+        auto_save: configuration.auto_save ? 'yes' : 'no',
+        lcd_off_time: String(configuration.lcd_off_time ?? ''),
+        return_to_status_time: labelAt(RETURN_TO_STATUS_TIME_CHOICES, configuration.return_to_status_time_code),
+        sd_in_aspect: labelAt(SD_IN_ASPECT_CHOICES, aspectCodes.sdi_to_sdi),
+        sd_out_aspect: labelAt(SD_OUT_ASPECT_CHOICES, aspectCodes.sdi_to_hdmi),
+        in_image_aspect: labelAt(IN_IMAGE_ASPECT_CHOICES, aspectCodes.hdmi_to_sdi),
+        out_image_aspect: labelAt(OUT_IMAGE_ASPECT_CHOICES, Number(configuration.out_image_aspect_code)),
+        safe_action_graticule: graticuleConfig.safe_action_enabled ? 'yes' : 'no',
+        safe_title_graticule: graticuleConfig.safe_title_enabled ? 'yes' : 'no',
+        centre_cross_graticule: graticuleConfig.centre_cross_enabled ? 'yes' : 'no',
+        safe_action_graticule_color: labelAt(graticuleConfig.safe_action_color_options, graticuleConfig.safe_action_color_code),
+        safe_title_graticule_color: labelAt(graticuleConfig.safe_title_color_options, graticuleConfig.safe_title_color_code),
+        centre_cross_graticule_color: labelAt(graticuleConfig.centre_cross_color_options, graticuleConfig.centre_cross_color_code),
+        outside_safe_action_graticule_color: labelAt(graticuleConfig.outside_safe_action_color_options, graticuleConfig.outside_safe_action_color_code),
+        safe_action_vertical_start_percent: String(graticuleConfig.safe_action_vertical_start_percent ?? ''),
+        safe_action_horizontal_start_percent: String(graticuleConfig.safe_action_horizontal_start_percent ?? ''),
+        safe_action_horizontal_end_percent: String(graticuleConfig.safe_action_horizontal_end_percent ?? ''),
+        safe_action_vertical_end_percent: String(graticuleConfig.safe_action_vertical_end_percent ?? ''),
+        safe_title_horizontal_start_percent: String(graticuleConfig.safe_title_horizontal_start_percent ?? ''),
+        safe_title_horizontal_end_percent: String(graticuleConfig.safe_title_horizontal_end_percent ?? ''),
+        safe_title_vertical_start_percent: String(graticuleConfig.safe_title_vertical_start_percent ?? ''),
+        safe_title_vertical_end_percent: String(graticuleConfig.safe_title_vertical_end_percent ?? ''),
+        tpg_enabled: configuration.tpg_enabled ? 'yes' : 'no',
+        tpg_pattern: String(configuration.tpg_pattern ?? ''),
+        tpg_pattern_code: String(configuration.tpg_pattern_code ?? ''),
+        hdmi_test_audio: String(configuration.hdmi_test_audio ?? ''),
+        sdi_test_audio: String(configuration.sdi_test_audio ?? ''),
+        umd_enabled: configuration.umd_enabled ? 'yes' : 'no',
+        umd_text: String(configuration.umd_text ?? '').trimEnd(),
+        umd_text_bytes_hex: umdDebug.bytesHex,
+        umd_text_escaped: umdDebug.escapedText,
+        umd_foreground: optionLabel('umd_foreground_options', configuration.umd_foreground_code),
+        umd_background: optionLabel('umd_background_options', configuration.umd_background_code),
+        input_format_overlay: optionLabel('input_format_overlay_options', configuration.input_format_overlay_code),
+        input_format_foreground: optionLabel('input_format_foreground_options', configuration.input_format_foreground_code),
+        input_format_background: optionLabel('input_format_background_options', configuration.input_format_background_code),
+        no_signal_foreground: optionLabel('no_signal_color_options', configuration.no_signal_foreground_code),
+        no_signal_background: optionLabel('no_signal_color_options', configuration.no_signal_background_code),
+        umd_foreground_code: String(configuration.umd_foreground_code ?? ''),
+        umd_background_code: String(configuration.umd_background_code ?? ''),
+        input_format_overlay_code: String(configuration.input_format_overlay_code ?? ''),
+        input_format_foreground_code: String(configuration.input_format_foreground_code ?? ''),
+        input_format_background_code: String(configuration.input_format_background_code ?? ''),
+        aspect_sdi_to_sdi_code: String(aspectCodes.sdi_to_sdi ?? ''),
+        aspect_sdi_to_hdmi_code: String(aspectCodes.sdi_to_hdmi ?? ''),
+        aspect_hdmi_to_sdi_code: String(aspectCodes.hdmi_to_sdi ?? ''),
+        aspect_hdmi_to_hdmi_code: String(aspectCodes.hdmi_to_hdmi ?? ''),
+        hdmi_audio_pairs: Array.isArray(audioPairs.hdmi) ? audioPairs.hdmi.map(String).join(', ') : '',
+        sdi_audio_pairs: Array.isArray(audioPairs.sdi) ? audioPairs.sdi.map(String).join(', ') : '',
+        audio_meter_groups: Array.isArray(meterConfig.groups_enabled) ? meterConfig.groups_enabled.map((value) => value ? '1' : '0').join(',') : '',
+        audio_meter_scale: meterConfig.scale_enabled ? 'yes' : 'no',
+        audio_meter_style: labelAt(meterConfig.style_options, meterConfig.style_code),
+        audio_meter_combination: labelAt(meterConfig.combination_options, meterConfig.combination_code),
+        audio_meter_transparency: labelAt(meterConfig.transparency_options_by_code, meterConfig.transparency_code),
+        audio_meter_bar_scale: labelAt(meterConfig.bar_scale_options, meterConfig.bar_scale_code),
+        audio_meter_bar_ballistics: labelAt(meterConfig.ballistics_options, meterConfig.bar_ballistics_code),
+        audio_meter_float_ballistics: labelAt(meterConfig.ballistics_options, meterConfig.float_ballistics_code),
+        audio_meter_reference_level: labelAt(meterConfig.reference_level_options, meterConfig.reference_level_code),
+        audio_meter_yellow_start_dbfs: String(meterConfig.yellow_start_dbfs ?? ''),
+        audio_meter_green_start_dbfs: String(meterConfig.green_start_dbfs ?? ''),
+        audio_meter_bar_thickness: String(meterConfig.bar_thickness ?? ''),
+        audio_meter_margin_percent: String(meterConfig.margin_percent ?? ''),
+      })
+      this.checkFeedbacks('device_online', 'input_locked', 'service_error', 'discovery_error', 'device_error')
+    } catch (error) {
+      this.serviceReachable = false
+      this.updateStatus(InstanceStatus.ConnectionFailure, error instanceof Error ? error.message : String(error))
+      this.setVariableValues({
+        online: 'no', sdi_locked: 'no', hdmi_locked: 'no',
+        service_error: error instanceof Error ? error.message : String(error),
+        discovery_error: '', device_error: '',
+      })
+      this.checkFeedbacks('device_online', 'input_locked', 'service_error', 'discovery_error', 'device_error')
+    } finally {
+      this.requestInFlight = false
+    }
+  }
+
+  private async post(path: string, payload: Record<string, unknown>): Promise<void> {
+    if (!this.config.serial) throw new Error('Set a device serial in the connection configuration')
+    const response = await fetch(`${this.config.baseUrl.replace(/\/$/, '')}${path}`, {
+      method: 'POST',
+      headers: this.apiHeaders(true),
+      body: JSON.stringify({ serial: this.config.serial, ...payload }),
+      signal: AbortSignal.timeout(5000),
+    })
+    const result = await response.json() as Device & { error?: string }
+    if (!response.ok) throw new Error(result.error ?? `Control request returned HTTP ${response.status}`)
+    this.snapshot.devices = (this.snapshot.devices ?? []).map((device) => device.serial === this.config.serial ? (result as unknown as Device) : device)
+    await this.poll()
+  }
+
+  private async applyProfile(profileJson: string): Promise<void> {
+    if (!this.config.serial) {
+      const error = 'Set a device serial in the connection configuration'
+      this.setVariableValues({ profile_apply_result: 'Profile not applied', profile_apply_error: error })
+      throw new Error(error)
+    }
+    let profile: unknown
+    try { profile = JSON.parse(profileJson) as unknown }
+    catch {
+      const error = 'Profile is not valid JSON'
+      this.setVariableValues({ profile_apply_result: 'Profile not applied', profile_apply_error: error })
+      throw new Error(error)
+    }
+    let response: Response
+    let result: { ok?: boolean; applied?: { control: string; ok: boolean }[]; error?: string; failed_step?: number }
+    try {
+      response = await fetch(`${this.config.baseUrl.replace(/\/$/, '')}/api/profile/apply`, {
+        method: 'POST',
+        headers: this.apiHeaders(true),
+        body: JSON.stringify({ serial: this.config.serial, profile }),
+        signal: AbortSignal.timeout(180000),
+      })
+      result = await response.json() as typeof result
+    } catch (cause) {
+      const error = cause instanceof Error ? cause.message : String(cause)
+      this.setVariableValues({ profile_apply_result: 'Profile request failed', profile_apply_error: error })
+      throw new Error(error)
+    }
+    const applied = Array.isArray(result.applied) ? result.applied : []
+    if (!response.ok || !result.ok) {
+      const error = result.error ?? `Profile request returned HTTP ${response.status}`
+      const summary = `${applied.length} profile step(s) applied${result.failed_step === undefined ? '' : `; failed at step ${result.failed_step + 1}`}`
+      this.setVariableValues({ profile_apply_result: summary, profile_apply_error: error })
+      throw new Error(`${error} (${summary})`)
+    }
+    this.setVariableValues({
+      profile_apply_result: `Applied ${applied.length} profile step(s) to ${this.config.serial}`,
+      profile_apply_error: '',
+    })
+    await this.poll()
+  }
+
+  private updateActionsIfDeviceOptionsChanged(): void {
+    const device = this.selectedDevice()
+    const config = device?.configuration
+    const patterns = Array.isArray(config?.tpg_pattern_options) ? config.tpg_pattern_options : []
+    const formats = Array.isArray(config?.scaler_output_format_options) ? config.scaler_output_format_options : []
+    const tones = Array.isArray(config?.test_audio_options) ? config.test_audio_options : []
+    const audioPairOptions = Array.isArray(config?.audio_pair_options) ? config.audio_pair_options : []
+    const noSignalColorOptions = Array.isArray(config?.no_signal_color_options) ? config.no_signal_color_options : []
+    const meters = asRecord(config?.audio_meters)
+    const choiceData = [
+      config?.horizontal_filter_options,
+      config?.umd_foreground_options,
+      config?.umd_background_options,
+      config?.input_format_overlay_options,
+      config?.input_format_foreground_options,
+      config?.input_format_background_options,
+      audioPairOptions,
+      noSignalColorOptions,
+      meters.style_options, meters.combination_options, meters.bar_scale_options,
+      meters.ballistics_options, meters.reference_level_options, meters.transparency_options_by_code,
+    ]
+    const model = device?.model ?? ''
+    const key = JSON.stringify([model, patterns, formats, tones, choiceData])
+    if (key === this.actionChoicesKey) return
+    this.actionChoicesKey = key
+    this.updateActions(
+      patterns.map((label, id) => ({ id, label: String(label) })),
+      formats.map((label, id) => ({ id, label: String(label) })),
+      tones.map((label, id) => ({ id, label: String(label) })),
+      audioPairOptions.map((label, id) => ({ id, label: String(label).replaceAll('_', ' ') })),
+      noSignalColorOptions.map((label, id) => ({ id, label: String(label) })),
+      model,
+    )
+  }
+
+  private updateActions(
+    tpgChoices: { id: number; label: string }[] = [],
+    formatChoices: { id: number; label: string }[] = [],
+    audioChoices: { id: number; label: string }[] = [],
+    audioPairChoices: { id: number; label: string }[] = [],
+    noSignalColorChoices: { id: number; label: string }[] = [],
+    selectedModel = '',
+  ): void {
+    const actions: Record<string, unknown> = {}
+    actions.apply_configuration_profile = {
+      name: 'Apply configuration profile (JSON)',
+      options: [{ id: 'profile', type: 'textinput', label: 'Profile JSON', default: '' }],
+      callback: async (event: { options: ActionOptions }) => this.applyProfile(String(event.options.profile ?? '')),
+    }
+    const configuration = this.selectedDevice()?.configuration ?? {}
+    const meterConfig = asRecord(configuration.audio_meters)
+    const enumAction = (name: string, path: string, payloadKey: string, labels: unknown[], values?: number[]) => ({
+      name,
+      options: [{ id: 'value', type: 'dropdown', label: 'Value', default: values?.[0] ?? 0, choices: choicesFromLabels(labels, values) }],
+      callback: async (event: { options: ActionOptions }) => this.post(path, { [payloadKey]: Number(event.options.value) }),
+    })
+    const checkboxAction = (name: string, path: string) => ({
+      name,
+      options: [{ id: 'enabled', type: 'checkbox', label: 'Enabled', default: false }],
+      callback: async (event: { options: ActionOptions }) => this.post(path, { enabled: Number(Boolean(event.options.enabled)) }),
+    })
+    if (selectedModel !== 'MD-LX') Object.assign(actions, {
+      set_sdi_output_source: {
+        name: 'Set HX SDI output source', options: [{ id: 'source', type: 'dropdown', label: 'Source', default: 2, choices: SOURCE_CHOICES }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/sdi-output-source', { source: Number(event.options.source) }),
+      },
+      set_hdmi_output_source: {
+        name: 'Set HX HDMI output source', options: [{ id: 'source', type: 'dropdown', label: 'Source', default: 2, choices: SOURCE_CHOICES }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/hdmi-output-source', { source: Number(event.options.source) }),
+      },
+      set_scaler_source: {
+        name: 'Set HX scaler source', options: [{ id: 'source', type: 'dropdown', label: 'Source', default: 1, choices: SOURCE_CHOICES.slice(0, 2) }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/scaler-source', { source: Number(event.options.source) }),
+      },
+      set_scaler_reference: {
+        name: 'Set HX scaler reference', options: [{ id: 'reference', type: 'dropdown', label: 'Reference', default: 0, choices: [{ id: 0, label: 'Source' }, { id: 1, label: 'Free Run' }, { id: 2, label: 'SDI IN' }, { id: 3, label: 'HDMI IN' }] }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/scaler-reference', { reference: Number(event.options.reference) }),
+      },
+      set_tpg_enabled: {
+        name: 'Set HX test pattern generator', options: [{ id: 'enabled', type: 'checkbox', label: 'Enabled', default: true }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/tpg-enabled', { enabled: Number(Boolean(event.options.enabled)) }),
+      },
+      set_hdmi_output_type: enumAction('Set HX HDMI output type', '/api/hx/hdmi-output-type', 'code', HDMI_TYPE_CHOICES),
+      set_3g_sdi_level: enumAction('Set HX 3G-SDI output level', '/api/hx/output-3g-b', 'level', ['A', 'B']),
+      set_output_1_loop: checkboxAction('Set HX Output 1 loop', '/api/hx/output-1-loop'),
+      set_1080i_as_psf: checkboxAction('Set HX 1080i as PSF', '/api/hx/1080i-as-psf'),
+      set_auto_save: checkboxAction('Set HX Auto Save', '/api/hx/auto-save'),
+      set_umd_enabled: checkboxAction('Set HX UMD overlay', '/api/hx/umd-enabled'),
+      set_umd_text: {
+        name: 'Set HX UMD text (16 printable ASCII characters)',
+        options: [{ id: 'text', type: 'textinput', label: 'Text (up to 16 characters)', default: String(configuration.umd_text ?? 'DECIMATOR DESIGN').trimEnd() }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/umd-text', { text: String(event.options.text ?? '') }),
+      },
+      set_horizontal_flip: checkboxAction('Set HX horizontal flip', '/api/hx/horizontal-flip'),
+      set_vertical_flip: checkboxAction('Set HX vertical flip', '/api/hx/vertical-flip'),
+      set_motion_detect_level: {
+        name: 'Set HX motion detect level', options: [{ id: 'level', type: 'number', label: 'Level', default: 32, min: 0, max: 1023, step: 1 }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/motion-detect-level', { level: Number(event.options.level) }),
+      },
+      set_lcd_off_time: enumAction('Set HX LCD off time', '/api/hx/lcd-off-time', 'code', LCD_OFF_TIME_CHOICES),
+      set_return_to_status_time: enumAction('Set HX Back to Status time', '/api/hx/return-to-status-time', 'code', RETURN_TO_STATUS_TIME_CHOICES),
+      set_sd_in_aspect: enumAction('Set HX SD IN ASPECT', '/api/hx/aspect-sd-in', 'code', SD_IN_ASPECT_CHOICES),
+      set_sd_out_aspect: enumAction('Set HX SD OUT ASPECT', '/api/hx/aspect-sd-out', 'code', SD_OUT_ASPECT_CHOICES),
+      set_in_image_aspect: enumAction('Set HX IN IMAGE ASPECT', '/api/hx/aspect-image-in', 'code', IN_IMAGE_ASPECT_CHOICES),
+      set_out_image_aspect: enumAction('Set HX OUT IMAGE ASPECT', '/api/hx/aspect-image-out', 'code', OUT_IMAGE_ASPECT_CHOICES),
+      set_safe_action_graticule: checkboxAction('Set HX Safe Action graticule', '/api/hx/graticules/safe-action'),
+      set_graticule_16_9_lb_on_4_3: {
+        name: 'Set HX graticule aspect: 16:9 LB on 4:3', options: [],
+        callback: async () => this.post('/api/hx/graticules/16-9-lb-on-4-3', {}),
+      },
+      set_graticule_4_3_pb_on_16_9: {
+        name: 'Set HX graticule aspect: 4:3 PB on 16:9', options: [],
+        callback: async () => this.post('/api/hx/graticules/4-3-pb-on-16-9', {}),
+      },
+      set_graticule_anamorphic: {
+        name: 'Set HX graticule aspect: Anamorphic', options: [],
+        callback: async () => this.post('/api/hx/graticules/anamorphic', {}),
+      },
+      set_safe_title_graticule: checkboxAction('Set HX Safe Title graticule', '/api/hx/graticules/safe-title'),
+      set_centre_cross_graticule: checkboxAction('Set HX Centre Cross graticule', '/api/hx/graticules/centre-cross'),
+      set_safe_action_graticule_color: enumAction('Set HX Safe Action graticule colour', '/api/hx/graticules/safe-action-color', 'code', GRATICULE_COLOR_CHOICES),
+      set_safe_title_graticule_color: enumAction('Set HX Safe Title graticule colour', '/api/hx/graticules/safe-title-color', 'code', GRATICULE_COLOR_CHOICES),
+      set_centre_cross_graticule_color: enumAction('Set HX Centre Cross graticule colour', '/api/hx/graticules/centre-cross-color', 'code', GRATICULE_COLOR_CHOICES),
+      set_outside_safe_action_graticule_color: enumAction('Set HX Outside Safe Action graticule colour', '/api/hx/graticules/outside-safe-action-color', 'code', GRATICULE_COLOR_CHOICES),
+      set_safe_action_vertical_start: {
+        name: 'Set HX Safe Action vertical start', options: [{ id: 'value', type: 'number', label: 'Position (%)', default: 5, min: 0, max: 100, step: 0.5 }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/graticules/sa-vert-start', { value: Number(event.options.value) }),
+      },
+      set_safe_action_horizontal_start: {
+        name: 'Set HX Safe Action horizontal start', options: [{ id: 'value', type: 'number', label: 'Position (%)', default: 5, min: 0, max: 100, step: 0.5 }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/graticules/sa-horz-start', { value: Number(event.options.value) }),
+      },
+      set_safe_action_horizontal_end: {
+        name: 'Set HX Safe Action horizontal end', options: [{ id: 'value', type: 'number', label: 'Position (%)', default: 95, min: 0, max: 100, step: 0.5 }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/graticules/sa-horz-end', { value: Number(event.options.value) }),
+      },
+      set_safe_action_vertical_end: {
+        name: 'Set HX Safe Action vertical end', options: [{ id: 'value', type: 'number', label: 'Position (%)', default: 95, min: 0, max: 100, step: 0.5 }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/graticules/sa-vert-end', { value: Number(event.options.value) }),
+      },
+      set_safe_title_horizontal_start: {
+        name: 'Set HX Safe Title horizontal start', options: [{ id: 'value', type: 'number', label: 'Position (%)', default: 10, min: 0, max: 100, step: 0.5 }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/graticules/st-horz-start', { value: Number(event.options.value) }),
+      },
+      set_safe_title_horizontal_end: {
+        name: 'Set HX Safe Title horizontal end', options: [{ id: 'value', type: 'number', label: 'Position (%)', default: 90, min: 0, max: 100, step: 0.5 }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/graticules/st-horz-end', { value: Number(event.options.value) }),
+      },
+      set_safe_title_vertical_start: {
+        name: 'Set HX Safe Title vertical start', options: [{ id: 'value', type: 'number', label: 'Position (%)', default: 10, min: 0, max: 100, step: 0.5 }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/graticules/st-vert-start', { value: Number(event.options.value) }),
+      },
+      set_safe_title_vertical_end: {
+        name: 'Set HX Safe Title vertical end', options: [{ id: 'value', type: 'number', label: 'Position (%)', default: 90, min: 0, max: 100, step: 0.5 }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/graticules/st-vert-end', { value: Number(event.options.value) }),
+      },
+    })
+    if (selectedModel !== 'MD-LX' && formatChoices.length > 0) Object.assign(actions, {
+      set_scaler_output_format: {
+        name: 'Set HX scaler output format', options: [{ id: 'code', type: 'dropdown', label: 'Format', default: formatChoices[0].id, choices: formatChoices }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/scaler-output-format', { code: Number(event.options.code) }),
+      },
+    })
+    if (selectedModel !== 'MD-LX' && tpgChoices.length > 0) Object.assign(actions, {
+      set_tpg_pattern: {
+        name: 'Set HX test pattern', options: [{ id: 'code', type: 'dropdown', label: 'Pattern', default: 0, choices: tpgChoices }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/tpg-pattern', { code: Number(event.options.code) }),
+      },
+    })
+    if (selectedModel !== 'MD-LX' && audioChoices.length > 0) Object.assign(actions, {
+      set_test_audio: {
+        name: 'Set HX test audio', options: [
+          { id: 'output', type: 'dropdown', label: 'Output', default: 'hdmi', choices: [{ id: 'hdmi', label: 'HDMI' }, { id: 'sdi', label: 'SDI' }] },
+          { id: 'code', type: 'dropdown', label: 'Tone', default: 0, choices: audioChoices },
+        ],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/test-audio', { output: String(event.options.output), code: Number(event.options.code) }),
+      },
+    })
+    if (selectedModel !== 'MD-LX' && audioPairChoices.length > 0) {
+      for (const [output, count, label] of [['hdmi', 4, 'HDMI'], ['sdi', 8, 'SDI']] as const) {
+        for (let pair = 1; pair <= count; pair++) {
+          actions[`set_${output}_audio_pair_${pair}`] = {
+            name: `Set HX ${label} output audio pair ${pair}`,
+            options: [{ id: 'code', type: 'dropdown', label: 'Source', default: 0, choices: audioPairChoices }],
+            callback: async (event: { options: ActionOptions }) => this.post('/api/hx/audio-pair', {
+              output, pair, code: Number(event.options.code),
+            }),
+          }
+        }
+      }
+    }
+    if (selectedModel !== 'MD-LX') {
+      const addCodeAction = (id: string, name: string, path: string, payloadKey: string, labels: unknown[], values?: number[]) => {
+        if (labels.length === 0) return
+        actions[id] = enumAction(name, path, payloadKey, labels, values)
+      }
+      addCodeAction('set_horizontal_filter', 'Set HX horizontal filter', '/api/hx/horizontal-filter', 'code',
+        Array.isArray(configuration.horizontal_filter_options) ? configuration.horizontal_filter_options : [])
+      addCodeAction('set_overlay_target', 'Set HX overlay destination', '/api/hx/overlay-target', 'target',
+        OVERLAY_TARGET_CHOICES.map((choice) => choice.label))
+      addCodeAction('set_umd_foreground', 'Set HX UMD foreground colour', '/api/hx/umd-foreground', 'code',
+        Array.isArray(configuration.umd_foreground_options) ? configuration.umd_foreground_options : [])
+      addCodeAction('set_umd_background', 'Set HX UMD background colour', '/api/hx/umd-background', 'code',
+        Array.isArray(configuration.umd_background_options) ? configuration.umd_background_options : [])
+      addCodeAction('set_input_format_overlay', 'Set HX input-format status banner', '/api/hx/input-format-overlay', 'code',
+        Array.isArray(configuration.input_format_overlay_options) ? configuration.input_format_overlay_options : [])
+      addCodeAction('set_input_format_foreground', 'Set HX input-format foreground colour', '/api/hx/input-format-foreground', 'code',
+        Array.isArray(configuration.input_format_foreground_options) ? configuration.input_format_foreground_options : [])
+      addCodeAction('set_input_format_background', 'Set HX input-format background colour', '/api/hx/input-format-background', 'code',
+        Array.isArray(configuration.input_format_background_options) ? configuration.input_format_background_options : [])
+      addCodeAction('set_no_signal_foreground', 'Set HX No Signal foreground colour', '/api/hx/no-signal-foreground', 'code',
+        noSignalColorChoices.map((choice) => choice.label))
+      addCodeAction('set_no_signal_background', 'Set HX No Signal background colour', '/api/hx/no-signal-background', 'code',
+        noSignalColorChoices.map((choice) => choice.label))
+
+      actions.set_audio_meter_group = {
+        name: 'Set HX audio meter group', options: [
+          { id: 'group', type: 'dropdown', label: 'Group', default: 1, choices: [1, 2, 3, 4].map((n) => ({ id: n, label: `Group ${n}` })) },
+          { id: 'enabled', type: 'checkbox', label: 'Enabled', default: true },
+        ],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/audio-meters', {
+          field: `group_${Number(event.options.group)}`, value: Number(Boolean(event.options.enabled)),
+        }),
+      }
+      actions.set_audio_meter_scale = {
+        name: 'Set HX audio meter scale', options: [{ id: 'enabled', type: 'checkbox', label: 'Show scale', default: true }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/audio-meters', {
+          field: 'scale', value: Number(Boolean(event.options.enabled)),
+        }),
+      }
+      const addMeterEnum = (id: string, name: string, field: string, labels: unknown[], values?: number[]) => {
+        if (labels.length === 0) return
+        actions[id] = {
+          name, options: [{ id: 'value', type: 'dropdown', label: name, default: values?.[0] ?? 0, choices: choicesFromLabels(labels, values) }],
+          callback: async (event: { options: ActionOptions }) => this.post('/api/hx/audio-meters', {
+            field, value: Number(event.options.value),
+          }),
+        }
+      }
+      addMeterEnum('set_audio_meter_style', 'Set HX audio meter style', 'style',
+        Array.isArray(meterConfig.style_options) ? meterConfig.style_options : [])
+      addMeterEnum('set_audio_meter_combination', 'Set HX audio meter combination', 'combination',
+        Array.isArray(meterConfig.combination_options) ? meterConfig.combination_options : [])
+      addMeterEnum('set_audio_meter_transparency', 'Set HX audio meter transparency', 'transparency',
+        ['0%', '25%', '50%'], [3, 2, 1])
+      addMeterEnum('set_audio_meter_bar_scale', 'Set HX audio meter bar scale', 'bar_scale',
+        Array.isArray(meterConfig.bar_scale_options) ? meterConfig.bar_scale_options : [])
+      addMeterEnum('set_audio_meter_bar_ballistics', 'Set HX audio meter bar ballistics', 'bar_ballistics',
+        Array.isArray(meterConfig.ballistics_options) ? meterConfig.ballistics_options : [])
+      addMeterEnum('set_audio_meter_float_ballistics', 'Set HX audio meter float ballistics', 'float_ballistics',
+        Array.isArray(meterConfig.ballistics_options) ? meterConfig.ballistics_options : [])
+      addMeterEnum('set_audio_meter_reference_level', 'Set HX audio meter reference level', 'reference_level',
+        Array.isArray(meterConfig.reference_level_options) ? meterConfig.reference_level_options : [])
+      for (const [field, label] of [['yellow_start_dbfs', 'Yellow start (dBFS)'], ['green_start_dbfs', 'Green start (dBFS)']] as const) {
+        actions[`set_audio_meter_${field}`] = {
+          name: `Set HX audio meter ${label}`, options: [{ id: 'value', type: 'number', label, default: field === 'yellow_start_dbfs' ? -10 : -20, min: -100, max: 0, step: 0.5 }],
+          callback: async (event: { options: ActionOptions }) => this.post('/api/hx/audio-meters', {
+            field, value: Number(event.options.value),
+          }),
+        }
+      }
+      actions.set_audio_meter_bar_thickness = {
+        name: 'Set HX audio meter bar thickness', options: [{ id: 'value', type: 'dropdown', label: 'Pixels', default: 2, choices: Array.from({ length: 12 }, (_, i) => ({ id: 2 * (i + 1), label: String(2 * (i + 1)) })) }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/audio-meters', { field: 'bar_thickness', value: Number(event.options.value) }),
+      }
+      actions.set_audio_meter_margin = {
+        name: 'Set HX audio meter margin', options: [{ id: 'value', type: 'number', label: 'Margin (%)', default: 5, min: 0, max: 25, step: 0.5 }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/hx/audio-meters', { field: 'margin_percent', value: Number(event.options.value) }),
+      }
+    }
+    if (selectedModel !== 'MD-HX') Object.assign(actions, {
+      set_lx_output_mode: {
+        name: 'Set LX output mode', options: [{ id: 'mode', type: 'dropdown', label: 'Mode', default: 0, choices: [
+          { id: 0, label: 'Auto Select' }, { id: 1, label: 'SDI to HDMI / HDMI to SDI' },
+          { id: 2, label: 'SDI to HDMI and SDI' }, { id: 3, label: 'HDMI to HDMI and SDI' },
+        ] }],
+        callback: async (event: { options: ActionOptions }) => this.post('/api/lx/output-mode', { mode: Number(event.options.mode) }),
+      },
+    })
+    this.setActionDefinitions(actions as never)
+  }
+
+  private updateFeedbacks(): void {
+    this.setFeedbackDefinitions({
+      device_online: {
+        name: 'Selected device online', type: 'boolean', defaultStyle: { color: 0xffffff, bgcolor: 0x008000 }, options: [],
+        callback: () => this.serviceReachable && Boolean(this.selectedDevice()?.online),
+      },
+      input_locked: {
+        name: 'Selected input locked', type: 'boolean', defaultStyle: { color: 0xffffff, bgcolor: 0x008000 },
+        options: [{ id: 'input', type: 'dropdown', label: 'Input', default: 'hdmi', choices: [{ id: 'hdmi', label: 'HDMI' }, { id: 'sdi', label: 'SDI' }] }],
+        callback: (event: { options: ActionOptions }) => {
+          const device = this.selectedDevice()
+          const input = device?.inputs?.[String(event.options.input) as 'hdmi' | 'sdi']
+          return this.serviceReachable && Boolean(device?.online && input?.locked)
+        },
+      },
+      service_error: {
+        name: 'Service polling failed', type: 'boolean', defaultStyle: { color: 0xffffff, bgcolor: 0x800000 }, options: [],
+        callback: () => !this.serviceReachable,
+      },
+      discovery_error: {
+        name: 'USB discovery failed', type: 'boolean', defaultStyle: { color: 0xffffff, bgcolor: 0x800000 }, options: [],
+        callback: () => Boolean(this.snapshot.discovery_error),
+      },
+      device_error: {
+        name: 'Selected device read failed', type: 'boolean', defaultStyle: { color: 0xffffff, bgcolor: 0x800000 }, options: [],
+        callback: () => Boolean(this.selectedDevice()?.error),
+      },
+    } as never)
+  }
+
+  private updateVariableDefinitions(): void {
+    this.setVariableDefinitions({
+      model: { name: 'Selected device model' }, serial: { name: 'Selected device serial' },
+      firmware: { name: 'Firmware version' }, online: { name: 'Device online (yes/no)' },
+      register_version: { name: 'Register header version' }, observed_at: { name: 'Device observation time' },
+      last_seen_at: { name: 'Device last seen time' },
+      sdi_locked: { name: 'SDI input locked (yes/no)' }, sdi_format: { name: 'SDI input format' },
+      hdmi_locked: { name: 'HDMI input locked (yes/no)' }, hdmi_format: { name: 'HDMI input format' },
+      sdi_output_source: { name: 'HX SDI output source' }, hdmi_output_source: { name: 'HX HDMI output source' },
+      scaler_source: { name: 'HX scaler input source' }, scaler_reference: { name: 'HX scaler reference' },
+      scaler_output_format: { name: 'HX scaler output format' }, lx_output_mode: { name: 'LX output mode' },
+      scaler_routed: { name: 'HX scaler routed to an output (yes/no)' },
+      hdmi_output_type: { name: 'HX HDMI output type' }, overlay_target: { name: 'HX overlay destination' },
+      output_3g_sdi_level: { name: 'HX 3G-SDI level (A/B)' }, output_1_loop: { name: 'HX Output 1 loop (yes/no)' },
+      input_1080i_as_psf: { name: 'HX 1080i interpreted as PSF (yes/no)' }, horizontal_filter: { name: 'HX horizontal filter' },
+      motion_detect_level: { name: 'HX motion detect level' }, horizontal_flip: { name: 'HX horizontal flip (yes/no)' },
+      vertical_flip: { name: 'HX vertical flip (yes/no)' }, auto_save: { name: 'HX Auto Save (yes/no)' },
+      lcd_off_time: { name: 'HX LCD off time' },
+      return_to_status_time: { name: 'HX Back to Status time' },
+      sd_in_aspect: { name: 'HX SD IN ASPECT' },
+      sd_out_aspect: { name: 'HX SD OUT ASPECT' },
+      in_image_aspect: { name: 'HX IN IMAGE ASPECT' },
+      out_image_aspect: { name: 'HX OUT IMAGE ASPECT' },
+      safe_action_graticule: { name: 'HX Safe Action graticule (yes/no)' },
+      safe_title_graticule: { name: 'HX Safe Title graticule (yes/no)' },
+      centre_cross_graticule: { name: 'HX Centre Cross graticule (yes/no)' },
+      safe_action_graticule_color: { name: 'HX Safe Action graticule colour' },
+      safe_title_graticule_color: { name: 'HX Safe Title graticule colour' },
+      centre_cross_graticule_color: { name: 'HX Centre Cross graticule colour' },
+      outside_safe_action_graticule_color: { name: 'HX Outside Safe Action graticule colour' },
+      safe_action_vertical_start_percent: { name: 'HX Safe Action vertical start (%)' },
+      safe_action_horizontal_start_percent: { name: 'HX Safe Action horizontal start (%)' },
+      safe_action_horizontal_end_percent: { name: 'HX Safe Action horizontal end (%)' },
+      safe_action_vertical_end_percent: { name: 'HX Safe Action vertical end (%)' },
+      safe_title_horizontal_start_percent: { name: 'HX Safe Title horizontal start (%)' },
+      safe_title_horizontal_end_percent: { name: 'HX Safe Title horizontal end (%)' },
+      safe_title_vertical_start_percent: { name: 'HX Safe Title vertical start (%)' },
+      safe_title_vertical_end_percent: { name: 'HX Safe Title vertical end (%)' },
+      tpg_enabled: { name: 'HX test pattern generator (yes/no)' }, tpg_pattern: { name: 'HX test pattern' },
+      tpg_pattern_code: { name: 'HX test pattern raw code' },
+      hdmi_test_audio: { name: 'HX HDMI test audio' }, sdi_test_audio: { name: 'HX SDI test audio' },
+      umd_enabled: { name: 'HX UMD overlay enabled (yes/no)' }, umd_text: { name: 'HX UMD text (up to 16 characters)' },
+      umd_text_bytes_hex: { name: 'HX UMD text raw bytes 0xc0–0xcf (hex)' },
+      umd_text_escaped: { name: 'HX UMD text with non-printable bytes escaped' },
+      umd_foreground: { name: 'HX UMD foreground colour' },
+      umd_background: { name: 'HX UMD background colour' }, input_format_overlay: { name: 'HX input-format banner mode' },
+      input_format_foreground: { name: 'HX input-format foreground colour' }, input_format_background: { name: 'HX input-format background colour' },
+      no_signal_foreground: { name: 'HX No Signal foreground colour' }, no_signal_background: { name: 'HX No Signal background colour' },
+      umd_foreground_code: { name: 'HX UMD foreground raw code' }, umd_background_code: { name: 'HX UMD background raw code' },
+      input_format_overlay_code: { name: 'HX input-format banner raw code' },
+      input_format_foreground_code: { name: 'HX input-format foreground raw code' },
+      input_format_background_code: { name: 'HX input-format background raw code' },
+      aspect_sdi_to_sdi_code: { name: 'HX SDI to SDI aspect raw code' },
+      aspect_sdi_to_hdmi_code: { name: 'HX SDI to HDMI aspect raw code' },
+      aspect_hdmi_to_sdi_code: { name: 'HX HDMI to SDI aspect raw code' },
+      aspect_hdmi_to_hdmi_code: { name: 'HX HDMI to HDMI aspect raw code' },
+      hdmi_audio_pairs: { name: 'HX HDMI embedded audio pair assignments' },
+      sdi_audio_pairs: { name: 'HX SDI embedded audio pair assignments' },
+      audio_meter_groups: { name: 'HX audio meter groups enabled (comma-separated)' }, audio_meter_scale: { name: 'HX audio meter scale (yes/no)' },
+      audio_meter_style: { name: 'HX audio meter style' }, audio_meter_combination: { name: 'HX audio meter combination' },
+      audio_meter_transparency: { name: 'HX audio meter transparency' }, audio_meter_bar_scale: { name: 'HX audio meter bar scale' },
+      audio_meter_bar_ballistics: { name: 'HX audio meter bar ballistics' }, audio_meter_float_ballistics: { name: 'HX audio meter float ballistics' },
+      audio_meter_reference_level: { name: 'HX audio meter reference level' }, audio_meter_yellow_start_dbfs: { name: 'HX audio meter yellow threshold (dBFS)' },
+      audio_meter_green_start_dbfs: { name: 'HX audio meter green threshold (dBFS)' }, audio_meter_bar_thickness: { name: 'HX audio meter bar thickness' },
+      audio_meter_margin_percent: { name: 'HX audio meter margin (%)' },
+      sampled_at: { name: 'Status sample time' },
+      service_error: { name: 'Service polling error' },
+      discovery_error: { name: 'USB discovery error' },
+      device_error: { name: 'Selected device read error' },
+      profile_apply_result: { name: 'Last profile application result' },
+      profile_apply_error: { name: 'Last profile application error' },
+    })
+  }
+}
