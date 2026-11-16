@@ -1,30 +1,57 @@
-# Companion module: decimator-net
+# decimator-net for Companion
 
-An unofficial, project-specific Companion connection that consumes the local `decimator-net` HTTP API. USB ownership, polling, register decoding, and control writes remain in `decimator-net` and its `decimctl` dependency; this module only makes HTTP requests.
+This unofficial Companion module lets buttons, feedbacks, and variables in
+Bitfocus Companion work with Decimator MD-HX V2 and MD-LX converters.
 
-## Prerequisites
+## How it works
 
-- Run `decimator-net` on the same Mac as Companion. Its default API is `http://127.0.0.1:8765` and binds to loopback.
-- Enter the device serial shown in `/api/status` for each connection. Use one Companion connection per converter.
-- Only run one USB polling owner. Close UCP while exercising writes to avoid FTDI contention.
-
-## Development
-
-Install dependencies once, then run the TypeScript watcher:
-
-```sh
-npm install
-npm run dev
+```text
+MD-HX / MD-LX ──USB──> decimator-net service <──HTTP── Companion module
+                              │
+                              └── web panel
 ```
 
-In the Companion launcher, enable **Developer Modules** and set **Developer Modules Path** to the folder containing this project. For example, if the checkout is `companion-module-dev/companion-module-decimator`, select `companion-module-dev` as the path. Companion watches that directory and restarts connections using this module when its built files change. Keep `npm run dev` running while editing. To produce an offline import package instead, run `npm run package`.
+The [decimator-net service](https://github.com/jquyatt/decimator-net) is the
+only part that connects to the converters over USB. The module communicates
+with that service over HTTP; it does not access USB or speak to converter
+hardware directly. Run one service on the computer connected to the devices.
 
-The actions cover every control endpoint currently exposed by `decimator-net`: HX routing/output/scaler controls, TPG and test audio, embedded audio-pair routing, overlay palettes including No Signal colours, up-to-16-character UMD text, setup, audio meters, all four Aspect controls, graticules, and LX output mode. The module provides online/input-lock feedbacks plus service-poll, USB-discovery, and selected-device read-error feedbacks and variables. HX-only or LX-only actions are shown according to the selected device. Pattern, scaler-format, tone, filter, audio-pair, audio-meter, No Signal colour, palette, and Aspect choices come from the status API where available.
+## What the module provides
 
-Genlock is not a documented MD-HX V2 control and is out of scope for that model. UMD text accepts up to 16 printable ASCII characters and pads short labels with spaces in the device's fixed 16-byte field. Host-USB readback verified this storage behavior. A front-panel test confirmed that a NUL byte terminates the rendered overlay while the bytes after it remain stored; replacing that byte with a double quote revealed the suffix in both QuickTime and Companion. Visual verification of the full character repertoire and short-label rendering remains open. The module exposes both the raw 16-byte UMD hex field and an escaped text view so non-printable bytes do not disappear in Companion's variable page. The service verifies every write against fresh readback.
+- Actions for the settings currently exposed by decimator-net, including MD-HX
+  routing, scaling, aspect conversion, audio, meters, graticules, and text
+  overlays, plus MD-LX output mode.
+- Feedbacks for device availability and SDI/HDMI input lock.
+- Variables for device status, settings, raw UMD text bytes, and service or
+  device errors.
+- An explicit action to apply a JSON configuration profile to the selected
+  converter.
 
-Firmware updating is outside this project's scope. The module reports the device firmware version but does not install firmware.
+The module reports firmware versions but does not update firmware. It does not
+provide the MD-HX's native Load Defaults command. See the service's
+[control coverage](https://github.com/jquyatt/decimator-net/blob/main/docs/control-coverage.md)
+for current gaps and verification notes.
 
-The HTTP contract is currently the `/api/status` snapshot and the existing `/api/{hx,lx}/...` POST endpoints in `decimator-net`. No USB or undocumented device protocol is implemented here.
+## Configure a connection
 
-Configuration profiles use an explicit `Apply configuration profile (JSON)` action. Export a version 1 profile from the web panel's Setup page, then paste it into the action. The action targets only the connection's configured serial, applies steps in order through the same verified setters, and reports completed steps and errors in the `profile_apply_result` and `profile_apply_error` variables. A failed profile can leave earlier steps applied; inspect the result before retrying. See the service's [profile format](../../../../decimator-net/docs/config-profile-format.md).
+1. Start decimator-net on the computer connected to the converters. Its default
+   address is `http://127.0.0.1:8765`.
+2. In Companion, add a **decimator-net** connection. Set its base URL and enter
+   the converter's serial number, available from the web panel or
+   `/api/status`.
+3. Add a separate connection for each converter.
+
+If Companion runs on a different computer, bind the service to a private
+network or VPN address and configure the same API token in the service and the
+Companion connection. The service requires a token for non-loopback access.
+Plain HTTP does not encrypt the token, so keep that connection on a trusted
+network or VPN.
+
+Only the service should be polling the converters. Close Decimator's USB
+Control Panel while using decimator-net.
+
+## Build from source
+
+Install dependencies with `npm install`, then run `npm run package` to build an
+importable Companion module package. For local development, `npm run dev`
+rebuilds the module when its TypeScript source changes.
