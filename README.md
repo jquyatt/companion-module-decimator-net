@@ -22,15 +22,27 @@ hardware directly. Run one service on the computer connected to the devices.
   routing, scaling, aspect conversion, audio, meters, graticules, and text
   overlays, plus MD-LX output mode.
 - Feedbacks for device availability and SDI/HDMI input lock.
-- Variables for device status, settings, raw UMD text bytes, and service or
-  device errors.
+- Variables for device status and custom name, settings, raw UMD text bytes, and service or
+  device errors. UMD and input-format background variables expose both the
+  menu choice and the underlying register value.
 - An explicit action to apply a JSON configuration profile to the selected
   converter.
+- An explicit action to export the selected converter's mapped settings as
+  JSON in a Companion variable.
+- Read-only actions to load the observed MD-HX or MD-LX defaults profile into a
+  Companion variable for review before applying it.
 
-The module reports firmware versions but does not update firmware. It does not
-provide the MD-HX's native Load Defaults command. See the service's
+The module reports firmware versions but does not update firmware or invoke
+either converter's native Load Defaults command. See the service's
 [control coverage](https://github.com/jquyatt/decimator-net/blob/main/docs/control-coverage.md)
 for current gaps and verification notes.
+
+## Install in Companion
+
+In Companion 5.1, open **Modules**, select **Import module package**, and choose
+`decimator-net-0.1.52.tgz` from the release. When the import finishes, open
+**Connections** to add the module. If upgrading an existing connection, select
+the imported version in its connection settings.
 
 ## Configure a connection
 
@@ -39,11 +51,13 @@ for current gaps and verification notes.
 2. In Companion, add a **decimator-net** connection. Set its base URL and enter
    the converter's serial number, available from the web panel or
    `/api/status`.
-3. Add a separate connection for each converter.
+3. Add a separate connection for each converter. Open **Presets**, select the
+   connection, and drag **HDMI input lock** to a button. It shows **LOCKED**,
+   **NO LOCK**, or **OFFLINE** without changing the converter.
 
 If Companion runs on a different computer, bind the service to a private
-network or VPN address and configure the same API token in the service and the
-Companion connection. The service requires a token for non-loopback access.
+network or VPN address and enter the service passphrase in the
+Companion field **Network access passphrase**. The service requires a token for non-loopback access.
 Plain HTTP does not encrypt the token, so keep that connection on a trusted
 network or VPN.
 
@@ -52,6 +66,6 @@ Control Panel while using decimator-net.
 
 ## Build from source
 
-Install dependencies with `npm install`, then run `npm run package` to build an
+Install dependencies with `npm ci`, then run `npm run package` to build an
 importable Companion module package. For local development, `npm run dev`
 rebuilds the module when its TypeScript source changes.

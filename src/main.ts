@@ -4,10 +4,14 @@ import {
   type SomeCompanionConfigField,
 } from '@companion-module/base'
 
-type Config = { baseUrl: string; serial: string; pollInterval: number; apiToken?: string }
+import { buildPresets, buttonStates } from './presets.js'
+
+type Config = { baseUrl: string; serial: string; pollInterval: number }
+type Secrets = { apiToken?: string }
 type Device = {
   serial: string
   model: string
+  custom_name?: string
   firmware?: string
   register_version?: string
   online: boolean
@@ -65,6 +69,36 @@ const GRATICULE_COLOR_CHOICES = [
   'Red (Transparent 0%)', 'Magenta (Transparent 0%)', 'Yellow (Transparent 0%)',
   'White (Transparent 0%)',
 ]
+// Older services expose the raw register byte as the action value. The menu
+// has one code at raw 0, then 24 choices at raw 8–31.
+const LEGACY_BACKGROUND_CODES = [0, ...Array.from({ length: 24 }, (_, index) => index + 8)]
+const HX_ONLY_VARIABLE_KEYS = [
+  'sdi_output_source', 'hdmi_output_source', 'scaler_source', 'scaler_reference',
+  'scaler_output_format', 'scaler_routed', 'hdmi_output_type', 'overlay_target',
+  'output_3g_sdi_level', 'output_1_loop', 'input_1080i_as_psf', 'horizontal_filter',
+  'motion_detect_level', 'horizontal_flip', 'vertical_flip', 'auto_save', 'lcd_off_time',
+  'return_to_status_time', 'sd_in_aspect', 'sd_out_aspect', 'in_image_aspect',
+  'out_image_aspect', 'safe_action_graticule', 'safe_title_graticule',
+  'centre_cross_graticule', 'safe_action_graticule_color', 'safe_title_graticule_color',
+  'centre_cross_graticule_color', 'outside_safe_action_graticule_color',
+  'safe_action_vertical_start_percent', 'safe_action_horizontal_start_percent',
+  'safe_action_horizontal_end_percent', 'safe_action_vertical_end_percent',
+  'safe_title_horizontal_start_percent', 'safe_title_horizontal_end_percent',
+  'safe_title_vertical_start_percent', 'safe_title_vertical_end_percent', 'tpg_enabled',
+  'tpg_pattern', 'tpg_pattern_code', 'hdmi_test_audio', 'sdi_test_audio', 'umd_enabled',
+  'umd_text', 'umd_text_bytes_hex', 'umd_text_escaped', 'umd_foreground', 'umd_background',
+  'input_format_overlay', 'input_format_foreground', 'input_format_background',
+  'no_signal_foreground', 'no_signal_background', 'umd_foreground_code',
+  'umd_background_code', 'umd_background_option_code', 'input_format_overlay_code',
+  'input_format_foreground_code', 'input_format_background_code',
+  'input_format_background_option_code', 'aspect_sdi_to_sdi_code',
+  'aspect_sdi_to_hdmi_code', 'aspect_hdmi_to_sdi_code', 'aspect_hdmi_to_hdmi_code',
+  'hdmi_audio_pairs', 'sdi_audio_pairs', 'audio_meter_groups', 'audio_meter_scale',
+  'audio_meter_style', 'audio_meter_combination', 'audio_meter_transparency',
+  'audio_meter_bar_scale', 'audio_meter_bar_ballistics', 'audio_meter_float_ballistics',
+  'audio_meter_reference_level', 'audio_meter_yellow_start_dbfs',
+  'audio_meter_green_start_dbfs', 'audio_meter_bar_thickness', 'audio_meter_margin_percent',
+]
 
 function choicesFromLabels(labels: unknown[], values?: number[]): { id: number; label: string }[] {
   return labels.map((label, index) => ({ id: values?.[index] ?? index, label: String(label) }))
@@ -105,15 +139,18 @@ function labelAt(options: unknown, code: unknown): string {
   return Array.isArray(options) && Number.isInteger(index) ? String(options[index] ?? '') : ''
 }
 export default class DecimatorInstance extends InstanceBase {
-  private config: Config = { baseUrl: 'http://127.0.0.1:8765', serial: '', pollInterval: 2000, apiToken: '' }
+  private config: Config = { baseUrl: 'http://127.0.0.1:8765', serial: '', pollInterval: 2000 }
+  private apiToken = ''
   private snapshot: Snapshot = {}
   private timer?: ReturnType<typeof setInterval>
   private requestInFlight = false
   private actionChoicesKey = ''
   private serviceReachable = false
+  private variableModelKey = ''
 
-  async init(config: Config): Promise<void> {
+  async init(config: Config, _isFirstInit: boolean, secrets: Secrets): Promise<void> {
     this.config = { ...this.config, ...config }
+    this.apiToken = secrets?.apiToken ?? ''
     this.updateActions()
     this.updateFeedbacks()
     this.updateVariableDefinitions()
@@ -121,8 +158,9 @@ export default class DecimatorInstance extends InstanceBase {
     this.startPolling()
   }
 
-  async configUpdated(config: Config): Promise<void> {
+  async configUpdated(config: Config, secrets: Secrets): Promise<void> {
     this.config = { ...this.config, ...config }
+    this.apiToken = secrets?.apiToken ?? ''
     await this.poll()
     this.startPolling()
   }
@@ -136,7 +174,7 @@ export default class DecimatorInstance extends InstanceBase {
     return [
       { type: 'textinput', id: 'baseUrl', label: 'decimator-net URL', default: 'http://127.0.0.1:8765', width: 8 },
       { type: 'textinput', id: 'serial', label: 'Device serial (from decimator-net)', default: '', width: 8 },
-      { type: 'secret-text', id: 'apiToken', label: 'decimator-net API token', default: '', width: 8 },
+      { type: 'secret-text', id: 'apiToken', label: 'Network access passphrase', default: '', width: 8 },
       { type: 'number', id: 'pollInterval', label: 'Status poll interval (ms)', default: 2000, min: 500, max: 10000, width: 4 },
     ]
   }
@@ -144,7 +182,7 @@ export default class DecimatorInstance extends InstanceBase {
   private apiHeaders(json = false): Record<string, string> {
     const headers: Record<string, string> = {}
     if (json) headers['Content-Type'] = 'application/json'
-    const token = this.config.apiToken?.trim()
+    const token = this.apiToken
     if (token) headers.Authorization = `Bearer ${token}`
     return headers
   }
@@ -168,6 +206,7 @@ export default class DecimatorInstance extends InstanceBase {
       this.snapshot = await response.json() as Snapshot
       this.serviceReachable = true
       this.updateActionsIfDeviceOptionsChanged()
+      this.updateVariableDefinitionsIfDeviceModelChanged()
       const device = this.selectedDevice()
       const configuration = device?.configuration ?? {}
       const umdDebug = umdDiagnostics(configuration)
@@ -175,13 +214,20 @@ export default class DecimatorInstance extends InstanceBase {
       const graticuleConfig = asRecord(configuration.graticules)
       const aspectCodes = asRecord(configuration.aspect_codes)
       const audioPairs = asRecord(configuration.audio_pairs)
+      const backgroundMenuCode = (optionKey: string, rawKey: string) => {
+        const optionCode = configuration[optionKey]
+        if (optionCode !== null && optionCode !== undefined) return optionCode
+        const rawCode = Number(configuration[rawKey])
+        return rawCode === 0 ? 0 : rawCode >= 8 && rawCode <= 31 ? rawCode - 7 : undefined
+      }
       const online = Boolean(device?.online)
       const optionLabel = (key: string, code: unknown) => labelAt(configuration[key], code)
       if (device?.online) this.updateStatus(InstanceStatus.Ok)
       else if (this.snapshot.discovery_error) this.updateStatus(InstanceStatus.ConnectionFailure, this.snapshot.discovery_error)
       else this.updateStatus(InstanceStatus.UnknownWarning, device ? 'Selected device is offline' : 'Set a connected device serial')
       this.setVariableValues({
-        model: device?.model ?? '', serial: device?.serial ?? '', firmware: device?.firmware ?? '',
+        model: device?.model ?? '', serial: device?.serial ?? '', custom_name: device?.custom_name ?? '',
+        firmware: device?.firmware ?? '',
         register_version: device?.register_version ?? '',
         service_error: '',
         discovery_error: String(this.snapshot.discovery_error ?? ''),
@@ -241,17 +287,19 @@ export default class DecimatorInstance extends InstanceBase {
         umd_text_bytes_hex: umdDebug.bytesHex,
         umd_text_escaped: umdDebug.escapedText,
         umd_foreground: optionLabel('umd_foreground_options', configuration.umd_foreground_code),
-        umd_background: optionLabel('umd_background_options', configuration.umd_background_code),
+        umd_background: optionLabel('umd_background_options', backgroundMenuCode('umd_background_option_code', 'umd_background_code')),
         input_format_overlay: optionLabel('input_format_overlay_options', configuration.input_format_overlay_code),
         input_format_foreground: optionLabel('input_format_foreground_options', configuration.input_format_foreground_code),
-        input_format_background: optionLabel('input_format_background_options', configuration.input_format_background_code),
+        input_format_background: optionLabel('input_format_background_options', backgroundMenuCode('input_format_background_option_code', 'input_format_background_code')),
         no_signal_foreground: optionLabel('no_signal_color_options', configuration.no_signal_foreground_code),
         no_signal_background: optionLabel('no_signal_color_options', configuration.no_signal_background_code),
         umd_foreground_code: String(configuration.umd_foreground_code ?? ''),
         umd_background_code: String(configuration.umd_background_code ?? ''),
+        umd_background_option_code: String(configuration.umd_background_option_code ?? ''),
         input_format_overlay_code: String(configuration.input_format_overlay_code ?? ''),
         input_format_foreground_code: String(configuration.input_format_foreground_code ?? ''),
         input_format_background_code: String(configuration.input_format_background_code ?? ''),
+        input_format_background_option_code: String(configuration.input_format_background_option_code ?? ''),
         aspect_sdi_to_sdi_code: String(aspectCodes.sdi_to_sdi ?? ''),
         aspect_sdi_to_hdmi_code: String(aspectCodes.sdi_to_hdmi ?? ''),
         aspect_hdmi_to_sdi_code: String(aspectCodes.hdmi_to_sdi ?? ''),
@@ -272,16 +320,16 @@ export default class DecimatorInstance extends InstanceBase {
         audio_meter_bar_thickness: String(meterConfig.bar_thickness ?? ''),
         audio_meter_margin_percent: String(meterConfig.margin_percent ?? ''),
       })
-      this.checkFeedbacks('device_online', 'input_locked', 'service_error', 'discovery_error', 'device_error')
+      this.checkFeedbacks('configuration_matches', 'device_online', 'input_locked', 'service_error', 'discovery_error', 'device_error')
     } catch (error) {
       this.serviceReachable = false
       this.updateStatus(InstanceStatus.ConnectionFailure, error instanceof Error ? error.message : String(error))
       this.setVariableValues({
-        online: 'no', sdi_locked: 'no', hdmi_locked: 'no',
+        online: 'no', custom_name: '', sdi_locked: 'no', hdmi_locked: 'no',
         service_error: error instanceof Error ? error.message : String(error),
         discovery_error: '', device_error: '',
       })
-      this.checkFeedbacks('device_online', 'input_locked', 'service_error', 'discovery_error', 'device_error')
+      this.checkFeedbacks('configuration_matches', 'device_online', 'input_locked', 'service_error', 'discovery_error', 'device_error')
     } finally {
       this.requestInFlight = false
     }
@@ -299,6 +347,83 @@ export default class DecimatorInstance extends InstanceBase {
     if (!response.ok) throw new Error(result.error ?? `Control request returned HTTP ${response.status}`)
     this.snapshot.devices = (this.snapshot.devices ?? []).map((device) => device.serial === this.config.serial ? (result as unknown as Device) : device)
     await this.poll()
+  }
+
+  private async exportProfile(): Promise<void> {
+    if (!this.config.serial) {
+      const error = 'Set a device serial in the connection configuration'
+      this.setVariableValues({ profile_export_json: '', profile_export_result: 'Profile not exported', profile_export_error: error })
+      throw new Error(error)
+    }
+    try {
+      const serial = encodeURIComponent(this.config.serial)
+      const response = await fetch(`${this.config.baseUrl.replace(/\/$/, '')}/api/profile/export?serial=${serial}`, {
+        headers: this.apiHeaders(),
+        signal: AbortSignal.timeout(10000),
+      })
+      const profile = await response.json() as { steps?: unknown[]; warnings?: string[]; error?: string }
+      if (!response.ok) throw new Error(profile.error ?? `Profile export returned HTTP ${response.status}`)
+      if (!Array.isArray(profile.steps)) throw new Error('Service returned an invalid configuration profile')
+      const warnings = Array.isArray(profile.warnings) && profile.warnings.length > 0
+        ? `; ${profile.warnings.join('; ')}`
+        : ''
+      this.setVariableValues({
+        profile_export_json: JSON.stringify(profile, null, 2),
+        profile_export_result: `Exported ${profile.steps.length} profile step(s) from ${this.config.serial}${warnings}`,
+        profile_export_error: '',
+      })
+    } catch (cause) {
+      const error = cause instanceof Error ? cause.message : String(cause)
+      this.setVariableValues({ profile_export_json: '', profile_export_result: 'Profile export failed', profile_export_error: error })
+      throw new Error(error)
+    }
+  }
+
+  private async loadObservedDefaultsProfile(model: 'MD-HX' | 'MD-LX'): Promise<void> {
+    if (!this.config.serial) {
+      const error = 'Set a device serial in the connection configuration'
+      this.setVariableValues({
+        observed_defaults_profile_json: '',
+        observed_defaults_profile_result: 'Built-in profile not loaded',
+        observed_defaults_profile_error: error,
+      })
+      throw new Error(error)
+    }
+    if (this.selectedDevice()?.model !== model) {
+      const error = `The observed defaults profile is only for an ${model}`
+      this.setVariableValues({
+        observed_defaults_profile_json: '',
+        observed_defaults_profile_result: 'Built-in profile not loaded',
+        observed_defaults_profile_error: error,
+      })
+      throw new Error(error)
+    }
+    try {
+      const profilePath = model === 'MD-HX'
+        ? '/md-hx-observed-defaults.json'
+        : '/md-lx-observed-defaults.json'
+      const response = await fetch(`${this.config.baseUrl.replace(/\/$/, '')}${profilePath}`, {
+        signal: AbortSignal.timeout(10000),
+      })
+      const profile = await response.json() as { model?: string; steps?: unknown[]; error?: string }
+      if (!response.ok) throw new Error(profile.error ?? `Profile request returned HTTP ${response.status}`)
+      if (profile.model !== model || !Array.isArray(profile.steps)) {
+        throw new Error(`Service returned an invalid observed ${model} defaults profile`)
+      }
+      this.setVariableValues({
+        observed_defaults_profile_json: JSON.stringify(profile, null, 2),
+        observed_defaults_profile_result: `Loaded ${profile.steps.length} mapped settings for ${this.config.serial}; no converter settings were changed`,
+        observed_defaults_profile_error: '',
+      })
+    } catch (cause) {
+      const error = cause instanceof Error ? cause.message : String(cause)
+      this.setVariableValues({
+        observed_defaults_profile_json: '',
+        observed_defaults_profile_result: 'Built-in profile load failed',
+        observed_defaults_profile_error: error,
+      })
+      throw new Error(error)
+    }
   }
 
   private async applyProfile(profileJson: string): Promise<void> {
@@ -359,6 +484,7 @@ export default class DecimatorInstance extends InstanceBase {
       config?.input_format_overlay_options,
       config?.input_format_foreground_options,
       config?.input_format_background_options,
+      Number.isInteger(config?.umd_background_option_code) && Number.isInteger(config?.input_format_background_option_code),
       audioPairOptions,
       noSignalColorOptions,
       meters.style_options, meters.combination_options, meters.bar_scale_options,
@@ -375,6 +501,7 @@ export default class DecimatorInstance extends InstanceBase {
       audioPairOptions.map((label, id) => ({ id, label: String(label).replaceAll('_', ' ') })),
       noSignalColorOptions.map((label, id) => ({ id, label: String(label) })),
       model,
+      Number.isInteger(config?.umd_background_option_code) && Number.isInteger(config?.input_format_background_option_code),
     )
   }
 
@@ -385,12 +512,29 @@ export default class DecimatorInstance extends InstanceBase {
     audioPairChoices: { id: number; label: string }[] = [],
     noSignalColorChoices: { id: number; label: string }[] = [],
     selectedModel = '',
+    backgroundMenuCodesAvailable = false,
   ): void {
     const actions: Record<string, unknown> = {}
+    actions.export_configuration_profile = {
+      name: 'Export current configuration profile (JSON)',
+      options: [],
+      callback: async () => this.exportProfile(),
+    }
     actions.apply_configuration_profile = {
       name: 'Apply configuration profile (JSON)',
-      options: [{ id: 'profile', type: 'textinput', label: 'Profile JSON', default: '' }],
+      options: [{ id: 'profile', type: 'textinput', label: 'Profile JSON', default: '', expressionDescription: 'Choose this connection’s observed_defaults_profile_json variable or an exported profile variable.' }],
       callback: async (event: { options: ActionOptions }) => this.applyProfile(String(event.options.profile ?? '')),
+    }
+    if (selectedModel === 'MD-HX' || selectedModel === 'MD-LX') {
+      const model = selectedModel
+      const actionId = model === 'MD-HX'
+        ? 'load_observed_hx_defaults_profile'
+        : 'load_observed_lx_defaults_profile'
+      actions[actionId] = {
+        name: `Load observed ${model} defaults profile (JSON)`,
+        options: [],
+        callback: async () => this.loadObservedDefaultsProfile(model),
+      }
     }
     const configuration = this.selectedDevice()?.configuration ?? {}
     const meterConfig = asRecord(configuration.audio_meters)
@@ -436,6 +580,21 @@ export default class DecimatorInstance extends InstanceBase {
         options: [{ id: 'text', type: 'textinput', label: 'Text (up to 16 characters)', default: String(configuration.umd_text ?? 'DECIMATOR DESIGN').trimEnd() }],
         callback: async (event: { options: ActionOptions }) => this.post('/api/hx/umd-text', { text: String(event.options.text ?? '') }),
       },
+      toggle_scaler_flip: {
+        name: 'Toggle HX scaler image flip',
+        options: [{ id: 'axis', type: 'dropdown', label: 'Axis', default: 'horizontal',
+          choices: [{ id: 'horizontal', label: 'Horizontal' }, { id: 'vertical', label: 'Vertical' }] }],
+        callback: async (event: { options: ActionOptions }) => {
+          const axis = event.options.axis
+          if (axis !== 'horizontal' && axis !== 'vertical') throw new Error('Choose a flip axis')
+          const device = this.selectedDevice()
+          const current = device?.configuration?.[`${axis}_flip`]
+          if (!this.serviceReachable || !device?.online || device.model !== 'MD-HX' || typeof current !== 'boolean') {
+            throw new Error('Current HX flip state unavailable')
+          }
+          await this.post(`/api/hx/${axis}-flip`, { enabled: Number(!current) })
+        },
+      },
       set_horizontal_flip: checkboxAction('Set HX horizontal flip', '/api/hx/horizontal-flip'),
       set_vertical_flip: checkboxAction('Set HX vertical flip', '/api/hx/vertical-flip'),
       set_motion_detect_level: {
@@ -447,7 +606,8 @@ export default class DecimatorInstance extends InstanceBase {
       set_sd_in_aspect: enumAction('Set HX SD IN ASPECT', '/api/hx/aspect-sd-in', 'code', SD_IN_ASPECT_CHOICES),
       set_sd_out_aspect: enumAction('Set HX SD OUT ASPECT', '/api/hx/aspect-sd-out', 'code', SD_OUT_ASPECT_CHOICES),
       set_in_image_aspect: enumAction('Set HX IN IMAGE ASPECT', '/api/hx/aspect-image-in', 'code', IN_IMAGE_ASPECT_CHOICES),
-      set_out_image_aspect: enumAction('Set HX OUT IMAGE ASPECT', '/api/hx/aspect-image-out', 'code', OUT_IMAGE_ASPECT_CHOICES),
+      set_out_image_aspect: enumAction('Set HX OUT IMAGE ASPECT', '/api/hx/aspect-image-out', 'code',
+        OUT_IMAGE_ASPECT_CHOICES.map((label, code) => code === 0 ? 'Fit (Letter/Pillar Box or Anamorphic)' : label)),
       set_safe_action_graticule: checkboxAction('Set HX Safe Action graticule', '/api/hx/graticules/safe-action'),
       set_graticule_16_9_lb_on_4_3: {
         name: 'Set HX graticule aspect: 16:9 LB on 4:3', options: [],
@@ -545,14 +705,18 @@ export default class DecimatorInstance extends InstanceBase {
         OVERLAY_TARGET_CHOICES.map((choice) => choice.label))
       addCodeAction('set_umd_foreground', 'Set HX UMD foreground colour', '/api/hx/umd-foreground', 'code',
         Array.isArray(configuration.umd_foreground_options) ? configuration.umd_foreground_options : [])
+      const umdBackgroundOptions = Array.isArray(configuration.umd_background_options) ? configuration.umd_background_options : []
       addCodeAction('set_umd_background', 'Set HX UMD background colour', '/api/hx/umd-background', 'code',
-        Array.isArray(configuration.umd_background_options) ? configuration.umd_background_options : [])
+        backgroundMenuCodesAvailable ? umdBackgroundOptions : umdBackgroundOptions.slice(0, LEGACY_BACKGROUND_CODES.length),
+        backgroundMenuCodesAvailable ? undefined : LEGACY_BACKGROUND_CODES)
       addCodeAction('set_input_format_overlay', 'Set HX input-format status banner', '/api/hx/input-format-overlay', 'code',
         Array.isArray(configuration.input_format_overlay_options) ? configuration.input_format_overlay_options : [])
       addCodeAction('set_input_format_foreground', 'Set HX input-format foreground colour', '/api/hx/input-format-foreground', 'code',
         Array.isArray(configuration.input_format_foreground_options) ? configuration.input_format_foreground_options : [])
+      const inputBackgroundOptions = Array.isArray(configuration.input_format_background_options) ? configuration.input_format_background_options : []
       addCodeAction('set_input_format_background', 'Set HX input-format background colour', '/api/hx/input-format-background', 'code',
-        Array.isArray(configuration.input_format_background_options) ? configuration.input_format_background_options : [])
+        backgroundMenuCodesAvailable ? inputBackgroundOptions : inputBackgroundOptions.slice(0, LEGACY_BACKGROUND_CODES.length),
+        backgroundMenuCodesAvailable ? undefined : LEGACY_BACKGROUND_CODES)
       addCodeAction('set_no_signal_foreground', 'Set HX No Signal foreground colour', '/api/hx/no-signal-foreground', 'code',
         noSignalColorChoices.map((choice) => choice.label))
       addCodeAction('set_no_signal_background', 'Set HX No Signal background colour', '/api/hx/no-signal-background', 'code',
@@ -605,7 +769,7 @@ export default class DecimatorInstance extends InstanceBase {
         }
       }
       actions.set_audio_meter_bar_thickness = {
-        name: 'Set HX audio meter bar thickness', options: [{ id: 'value', type: 'dropdown', label: 'Pixels', default: 2, choices: Array.from({ length: 12 }, (_, i) => ({ id: 2 * (i + 1), label: String(2 * (i + 1)) })) }],
+        name: 'Set HX audio meter bar thickness', options: [{ id: 'value', type: 'dropdown', label: 'Pixels', default: 6, choices: Array.from({ length: 12 }, (_, i) => ({ id: 2 * (i + 1), label: String(2 * (i + 1)) })) }],
         callback: async (event: { options: ActionOptions }) => this.post('/api/hx/audio-meters', { field: 'bar_thickness', value: Number(event.options.value) }),
       }
       actions.set_audio_meter_margin = {
@@ -623,10 +787,24 @@ export default class DecimatorInstance extends InstanceBase {
       },
     })
     this.setActionDefinitions(actions as never)
+    const { sections, presets } = buildPresets(selectedModel)
+    this.setPresetDefinitions(sections, presets)
   }
 
   private updateFeedbacks(): void {
     this.setFeedbackDefinitions({
+      configuration_matches: {
+        name: 'Selected route or effect is active', type: 'boolean',
+        defaultStyle: { color: 0xffffff, bgcolor: 0x10704d },
+        options: [{ id: 'state', type: 'dropdown', label: 'Setting', default: 'hx_scaler',
+          choices: Object.entries(buttonStates).map(([id, state]) => ({ id, label: state.label })) }],
+        callback: (event: { options: ActionOptions }) => {
+          const state = buttonStates[String(event.options.state) as keyof typeof buttonStates]
+          const device = this.selectedDevice()
+          return Boolean(this.serviceReachable && device?.online && state && device.model === state.model
+            && device.configuration?.[state.field] === state.value)
+        },
+      },
       device_online: {
         name: 'Selected device online', type: 'boolean', defaultStyle: { color: 0xffffff, bgcolor: 0x008000 }, options: [],
         callback: () => this.serviceReachable && Boolean(this.selectedDevice()?.online),
@@ -655,9 +833,10 @@ export default class DecimatorInstance extends InstanceBase {
     } as never)
   }
 
-  private updateVariableDefinitions(): void {
-    this.setVariableDefinitions({
+  private updateVariableDefinitions(model = ''): void {
+    const definitions: Record<string, { name: string }> = {
       model: { name: 'Selected device model' }, serial: { name: 'Selected device serial' },
+      custom_name: { name: 'Selected device custom name' },
       firmware: { name: 'Firmware version' }, online: { name: 'Device online (yes/no)' },
       register_version: { name: 'Register header version' }, observed_at: { name: 'Device observation time' },
       last_seen_at: { name: 'Device last seen time' },
@@ -703,10 +882,12 @@ export default class DecimatorInstance extends InstanceBase {
       umd_background: { name: 'HX UMD background colour' }, input_format_overlay: { name: 'HX input-format banner mode' },
       input_format_foreground: { name: 'HX input-format foreground colour' }, input_format_background: { name: 'HX input-format background colour' },
       no_signal_foreground: { name: 'HX No Signal foreground colour' }, no_signal_background: { name: 'HX No Signal background colour' },
-      umd_foreground_code: { name: 'HX UMD foreground raw code' }, umd_background_code: { name: 'HX UMD background raw code' },
+      umd_foreground_code: { name: 'HX UMD foreground raw code' }, umd_background_code: { name: 'HX UMD background raw register code' },
+      umd_background_option_code: { name: 'HX UMD background menu choice code' },
       input_format_overlay_code: { name: 'HX input-format banner raw code' },
       input_format_foreground_code: { name: 'HX input-format foreground raw code' },
-      input_format_background_code: { name: 'HX input-format background raw code' },
+      input_format_background_code: { name: 'HX input-format background raw register code' },
+      input_format_background_option_code: { name: 'HX input-format background menu choice code' },
       aspect_sdi_to_sdi_code: { name: 'HX SDI to SDI aspect raw code' },
       aspect_sdi_to_hdmi_code: { name: 'HX SDI to HDMI aspect raw code' },
       aspect_hdmi_to_sdi_code: { name: 'HX HDMI to SDI aspect raw code' },
@@ -726,6 +907,23 @@ export default class DecimatorInstance extends InstanceBase {
       device_error: { name: 'Selected device read error' },
       profile_apply_result: { name: 'Last profile application result' },
       profile_apply_error: { name: 'Last profile application error' },
-    })
+      profile_export_json: { name: 'Last exported configuration profile (JSON)' },
+      profile_export_result: { name: 'Last profile export result' },
+      profile_export_error: { name: 'Last profile export error' },
+      observed_defaults_profile_json: { name: 'Observed defaults profile (JSON)' },
+      observed_defaults_profile_result: { name: 'Last observed defaults profile load result' },
+      observed_defaults_profile_error: { name: 'Last observed defaults profile load error' },
+    }
+    if (model === 'MD-LX') {
+      for (const key of HX_ONLY_VARIABLE_KEYS) delete definitions[key]
+    }
+    this.setVariableDefinitions(definitions as never)
+  }
+
+  private updateVariableDefinitionsIfDeviceModelChanged(): void {
+    const model = this.selectedDevice()?.model ?? ''
+    if (model === this.variableModelKey) return
+    this.variableModelKey = model
+    this.updateVariableDefinitions(model)
   }
 }
