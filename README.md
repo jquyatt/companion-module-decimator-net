@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/squashed-spider.svg" width="240" alt="The decimator-net squashed spider mascot"></p>
+
 # decimator-net for Companion
 
 This unofficial Companion module lets buttons, feedbacks, and variables in
@@ -40,7 +42,7 @@ for current gaps and verification notes.
 ## Install in Companion
 
 In Companion 5.1, open **Modules**, select **Import module package**, and choose
-`decimator-net-0.1.52.tgz` from the release. When the import finishes, open
+`decimator-net-0.1.53.tgz` from the release. When the import finishes, open
 **Connections** to add the module. If upgrading an existing connection, select
 the imported version in its connection settings.
 

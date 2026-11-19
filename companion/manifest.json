@@ -5,7 +5,7 @@
   "name": "decimator-net",
   "shortname": "decimator-net",
   "description": "Unofficial project module for controlling MD-HX and MD-LX through the local decimator-net service",
-  "version": "0.1.52",
+  "version": "0.1.53",
   "license": "MIT",
   "repository": "https://github.com/jquyatt/companion-module-decimator-net",
   "bugs": "https://github.com/jquyatt/companion-module-decimator-net/issues",
