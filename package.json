@@ -1,7 +1,7 @@
 {
   "name": "companion-module-decimator-net",
-  "version": "0.2.0-beta.1",
-  "description": "Unofficial Decimator Companion module: existing MD-HX/MD-LX service controls and offline UCP fixture beta",
+  "version": "0.2.0-beta.2",
+  "description": "Unofficial Decimator Companion module: existing MD-HX/MD-LX controls, offline fixture and opt-in mapped live hardware beta",
   "type": "module",
   "main": "dist/main.js",
   "scripts": {

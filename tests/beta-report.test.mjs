@@ -12,7 +12,7 @@ test('report uses the Python beta schema and rejects unsupported passes', () => 
   assert.equal(report.model_prefix, 'CLD')
   assert.equal(report.firmware, '2.0')
   assert.equal(report.schema, 'decimator-net-hardware-beta/1')
-  assert.equal(report.candidate_version, '0.2.0b77')
+  assert.equal(report.candidate_version, '0.2.0b78')
   assert.equal(report.results[0].restore, 'exact')
   assert.throws(() => buildBetaReport({ ...fields, independent_evidence: '' }), /independent/)
   assert.throws(() => buildBetaReport({ ...fields, restore: 'failed' }), /restoration/)

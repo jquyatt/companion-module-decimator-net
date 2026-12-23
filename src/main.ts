@@ -5,10 +5,10 @@ import {
 } from '@companion-module/base'
 
 import { buildPresets, buttonStates } from './presets.js'
-import { fixtureControls, fixtureId } from './ucp-fixture.js'
+import { fixtureControls, fixtureId, liveControls, liveId } from './ucp-fixture.js'
 import { buildBetaReport } from './beta-report.js'
 
-type Config = { baseUrl: string; serial: string; pollInterval: number }
+type Config = { baseUrl: string; serial: string; pollInterval: number; enableLiveBeta?: boolean }
 type Secrets = { apiToken?: string }
 type Device = {
   serial: string
@@ -204,6 +204,8 @@ export default class DecimatorInstance extends InstanceBase {
   private modelControlQueue: Promise<void> = Promise.resolve()
   private modelControlSequence = 0
   private modelControlActive = false
+  private liveControlActive = false
+  private liveControlUnknown = false
   private localModelControlHold?: { serial: string; field: string; value: number | string; started_at: string; sequence: number; request_pending?: boolean }
 
   async init(config: Config, _isFirstInit: boolean, secrets: Secrets): Promise<void> {
@@ -217,6 +219,8 @@ export default class DecimatorInstance extends InstanceBase {
   }
 
   async configUpdated(config: Config, secrets: Secrets): Promise<void> {
+    // Re-arming requires an explicit disable/re-enable and operator inspection.
+    if (config.enableLiveBeta !== true && !this.liveControlActive) this.liveControlUnknown = false
     this.config = { ...this.config, ...config }
     this.apiToken = secrets?.apiToken ?? ''
     await this.poll()
@@ -233,6 +237,7 @@ export default class DecimatorInstance extends InstanceBase {
       { type: 'textinput', id: 'baseUrl', label: 'decimator-net URL', default: 'http://127.0.0.1:8765', width: 8 },
       { type: 'textinput', id: 'serial', label: 'Device serial (from decimator-net)', default: '', width: 8 },
       { type: 'secret-text', id: 'apiToken', label: 'Network access passphrase', default: '', width: 8 },
+      { type: 'checkbox', id: 'enableLiveBeta', label: 'Enable experimental mapped live USB writes (authorized off-air hardware only; gateway must also opt in)', default: false, width: 12 },
       { type: 'number', id: 'pollInterval', label: 'Status poll interval (ms)', default: 2000, min: 500, max: 10000, width: 4 },
     ]
   }
@@ -281,6 +286,11 @@ export default class DecimatorInstance extends InstanceBase {
       const configuration = device?.configuration ?? {}
       this.setVariableValues(Object.fromEntries(fixtureControls(configuration)
         .map((control) => [fixtureId(control.field), String(control.value ?? '')])))
+      this.setVariableValues({
+        ucp_live_armed: this.config.enableLiveBeta === true && configuration.ucp_live === true
+          && configuration.ucp_fixture !== true && device?.online && !this.liveControlUnknown ? 'yes' : 'no',
+        ...Object.fromEntries(liveControls(configuration).map((control) => [liveId(control.field), String(control.value ?? '')])),
+      })
       const umdDebug = umdDiagnostics(configuration)
       const meterConfig = asRecord(configuration.audio_meters)
       const graticuleConfig = asRecord(configuration.graticules)
@@ -424,18 +434,20 @@ export default class DecimatorInstance extends InstanceBase {
         audio_meter_bar_thickness: String(meterConfig.bar_thickness ?? ''),
         audio_meter_margin_percent: String(meterConfig.margin_percent ?? ''),
       })
-      this.checkFeedbacks('configuration_matches', 'model_control_matches', 'ucp_fixture_matches', 'device_online', 'input_locked', 'input_unlocked', 'service_error', 'discovery_error', 'device_error',
-        ...fixtureControls(this.selectedDevice()?.configuration).map((control) => fixtureId(control.field) + '_matches'))
+      this.checkFeedbacks('configuration_matches', 'model_control_matches', 'ucp_fixture_matches', 'ucp_live_matches', 'device_online', 'input_locked', 'input_unlocked', 'service_error', 'discovery_error', 'device_error',
+        ...fixtureControls(this.selectedDevice()?.configuration).map((control) => fixtureId(control.field) + '_matches'),
+        ...liveControls(this.selectedDevice()?.configuration).map((control) => liveId(control.field) + '_matches'))
     } catch (error) {
       this.serviceReachable = false
       this.updateStatus(InstanceStatus.ConnectionFailure, error instanceof Error ? error.message : String(error))
       this.setVariableValues({
-        online: 'no', custom_name: '', sdi_locked: 'no', hdmi_locked: 'no',
+        online: 'no', custom_name: '', sdi_locked: 'no', hdmi_locked: 'no', ucp_live_armed: 'no',
         service_error: error instanceof Error ? error.message : String(error),
         discovery_error: '', device_error: '',
       })
-      this.checkFeedbacks('configuration_matches', 'model_control_matches', 'ucp_fixture_matches', 'device_online', 'input_locked', 'input_unlocked', 'service_error', 'discovery_error', 'device_error',
-        ...fixtureControls(this.selectedDevice()?.configuration).map((control) => fixtureId(control.field) + '_matches'))
+      this.checkFeedbacks('configuration_matches', 'model_control_matches', 'ucp_fixture_matches', 'ucp_live_matches', 'device_online', 'input_locked', 'input_unlocked', 'service_error', 'discovery_error', 'device_error',
+        ...fixtureControls(this.selectedDevice()?.configuration).map((control) => fixtureId(control.field) + '_matches'),
+        ...liveControls(this.selectedDevice()?.configuration).map((control) => liveId(control.field) + '_matches'))
     } finally {
       this.requestInFlight = false
     }
@@ -505,6 +517,82 @@ export default class DecimatorInstance extends InstanceBase {
     await this.refreshAfterWrite()
     const observed = fixtureControls(this.selectedDevice()?.configuration).find((item) => item.field === field)
     if (!this.serviceReachable || observed?.value !== value) throw new Error('Fixture readback did not match')
+  }
+
+  private async changeLive(field: string, value: string, bound: { serial: string; model: string; registerVersion: string; baseUrl: string }): Promise<void> {
+    const fail = (message: string): never => {
+      this.setVariableValues({ ucp_live_write_status: 'blocked', ucp_live_write_error: message })
+      throw new Error(message)
+    }
+    if (this.liveControlActive || this.modelControlActive || this.liveControlUnknown
+      || this.serverModelControlBlock() || this.localModelControlBlock())
+      return fail('A control request is active or its outcome is unknown. Inspect the device before explicitly re-arming.')
+    if (this.config.enableLiveBeta !== true || this.config.serial !== bound.serial
+      || this.config.baseUrl !== bound.baseUrl) return fail('Live beta is not armed for this connection')
+    this.liveControlActive = true
+    let sent = false
+    try {
+      // Re-read status, never use a cached action default as the write baseline.
+      await this.refreshAfterWrite()
+      const device = this.selectedDevice()
+      const observed = Date.parse(device?.observed_at ?? '')
+      const age = Date.now() - observed
+      if (!this.serviceReachable || !device?.online || this.config.enableLiveBeta !== true
+        || this.config.baseUrl !== bound.baseUrl || device.serial !== bound.serial
+        || device.model !== bound.model || !bound.registerVersion
+        || device.register_version !== bound.registerVersion
+        || !Number.isFinite(observed) || age > Math.max(15_000, (Number(this.config.pollInterval) || 2000) * 5)
+        || age < -30_000 || this.serverModelControlBlock() || this.localModelControlBlock())
+        return fail('Fresh model/register-version readback unavailable; no live write sent')
+      const control = liveControls(device.configuration).find((item) => item.field === field)
+      if (!control?.editable || !control.live_testable || control.value === null
+        || (control.type === 'select' && !control.options.some((o) => o.value === value)))
+        return fail('Field/value is not in the current gateway live-test whitelist')
+      if (control.value === value) {
+        this.setVariableValues({ ucp_live_write_status: 'unchanged', ucp_live_write_error: '', ucp_live_write_field: field,
+          ucp_live_write_baseline: control.value, ucp_live_write_requested: value, ucp_live_write_observed: control.value, ucp_live_write_restore_status: 'not-needed' })
+        return
+      }
+      this.setVariableValues({ ucp_live_write_status: 'running', ucp_live_write_error: '', ucp_live_write_field: field,
+        ucp_live_write_baseline: control.value, ucp_live_write_requested: value, ucp_live_write_observed: '', ucp_live_write_restore_status: '' })
+      // No client-side abort or automatic retry of a physical request.
+      sent = true
+      const response = await fetch(`${bound.baseUrl.replace(/\/$/, '')}/api/ucp/live/control`, {
+        method: 'POST', headers: this.apiHeaders(true),
+        body: JSON.stringify({ serial: bound.serial, field, baseline: control.value, value, register_version: bound.registerVersion }),
+      })
+      const result = await response.json() as { error?: string; detail?: string; outcome?: string; readback?: unknown;
+        restore_status?: string; report?: { readback?: unknown; restore_status?: string } }
+      const reported = result.report ?? result
+      this.setVariableValues({ ucp_live_write_observed: String(reported.readback ?? ''),
+        ucp_live_write_restore_status: String(reported.restore_status ?? '') })
+      if (!response.ok) throw new Error([result.error, result.detail, result.outcome].filter(Boolean).join(': ') || `HTTP ${response.status}`)
+      await this.refreshAfterWrite()
+      const current = this.selectedDevice()
+      const readback = liveControls(current?.configuration).find((item) => item.field === field)
+      if (!this.serviceReachable || !current?.online || current.serial !== bound.serial
+        || current.model !== bound.model || current.register_version !== bound.registerVersion
+        || readback?.value !== value)
+        throw new Error('Live write response was successful but refreshed readback did not match')
+      this.setVariableValues({ ucp_live_write_status: 'readback-matched', ucp_live_write_error: '',
+        ucp_live_write_observed: readback.value })
+    } catch (cause) {
+      if (sent) {
+        this.liveControlUnknown = true
+        this.setVariableValues({ ucp_live_armed: 'no', ucp_live_write_status: 'inspect-before-rearm',
+          ucp_live_write_error: String(cause instanceof Error ? cause.message : cause) })
+        await this.refreshAfterWrite()
+        const reread = this.selectedDevice()
+        if (this.serviceReachable && reread?.online && reread.serial === bound.serial
+          && reread.model === bound.model && reread.register_version === bound.registerVersion) {
+          const observed = liveControls(reread.configuration).find((item) => item.field === field)?.value
+          if (observed !== null && observed !== undefined) this.setVariableValues({ ucp_live_write_observed: observed })
+        }
+      }
+      throw cause
+    } finally {
+      this.liveControlActive = false
+    }
   }
 
   private serverModelControlBlock(): { status: 'pending' | 'unknown'; message: string } | undefined {
@@ -586,7 +674,7 @@ export default class DecimatorInstance extends InstanceBase {
 
   private queueModelControl(model: string, field: string, value: number | string): Promise<void> {
     const blocked = this.serverModelControlBlock() ?? this.localModelControlBlock() ?? this.modelControlDeviceBlock(model)
-    if (this.modelControlActive || blocked) {
+    if (this.modelControlActive || this.liveControlActive || this.liveControlUnknown || blocked) {
       this.setVariableValues({
         model_control_status: blocked?.status ?? 'pending',
         model_control_field: field,
@@ -837,6 +925,8 @@ export default class DecimatorInstance extends InstanceBase {
     const meters = asRecord(config?.audio_meters)
     const choiceData = [
       fixtureControls(config).map(({ field, label, type, editable, options }) => ({ field, label, type, editable, options })),
+      [this.config.enableLiveBeta === true, this.config.baseUrl, device?.serial, device?.register_version,
+        liveControls(config).map(({ field, label, type, editable, live_testable, options }) => ({ field, label, type, editable, live_testable, options }))],
       config?.horizontal_filter_options,
       config?.umd_foreground_options,
       config?.umd_background_options,
@@ -884,7 +974,7 @@ export default class DecimatorInstance extends InstanceBase {
   ): void {
     const actions: Record<string, unknown> = {}
     const reportFields = [
-      ['candidate_version', 'Candidate version', '0.2.0b77'], ['wheel_sha256', 'Wheel SHA-256', ''],
+      ['candidate_version', 'Candidate version', '0.2.0b78'], ['wheel_sha256', 'Wheel SHA-256', ''],
       ['model_prefix', 'Model prefix', ''], ['hardware_revision', 'Hardware revision', ''],
       ['firmware', 'Firmware (blank uses selected device)', ''], ['ucp_version', 'Stock UCP version', ''],
       ['control', 'Control label', ''], ['menu_option', 'Menu option', ''], ['baseline', 'Baseline', ''],
@@ -929,6 +1019,23 @@ export default class DecimatorInstance extends InstanceBase {
       const { sections, presets } = buildPresets('')
       this.setPresetDefinitions(sections, presets)
       return
+    }
+    const liveDevice = this.selectedDevice()
+    if (this.config.enableLiveBeta === true && liveDevice?.register_version) {
+      const bound = { serial: liveDevice.serial, model: liveDevice.model,
+        registerVersion: liveDevice.register_version, baseUrl: this.config.baseUrl }
+      for (const control of liveControls(liveDevice.configuration)) {
+        if (!control.editable || !control.live_testable) continue
+        const options = control.type === 'text'
+          ? [{ id: 'value', type: 'textinput', label: control.label, default: control.value ?? '' }]
+          : [{ id: 'value', type: 'dropdown', label: control.label, default: control.value ?? '',
+              choices: control.options.map((item) => ({ id: item.value, label: item.label })) }]
+        actions[liveId(control.field)] = {
+          name: `LIVE hardware beta (off-air) · ${control.label}`, options,
+          callback: async (event: { options: ActionOptions }) =>
+            this.changeLive(control.field, String(event.options.value ?? ''), bound),
+        }
+      }
     }
     if (selectedModel === 'MD-HX' || selectedModel === 'MD-LX') {
       actions.export_configuration_profile = {
@@ -1389,6 +1496,30 @@ export default class DecimatorInstance extends InstanceBase {
               && item.value === String(event.options.value))),
       }
     }
+    const live = liveControls(this.selectedDevice()?.configuration)
+    const liveMatch = (field: string, value: string) => Boolean(this.serviceReachable && this.selectedDevice()?.online
+      && liveControls(this.selectedDevice()?.configuration).some((item) => item.field === field && item.value !== null && item.value === value))
+    for (const control of live) {
+      const expectedOption = control.type === 'select' && control.options.length
+        ? { id: 'value', type: 'dropdown', label: 'Expected value', default: control.value ?? control.options[0].value,
+            choices: control.options.map((item) => ({ id: item.value, label: item.label })) }
+        : { id: 'value', type: 'textinput', label: 'Expected value', default: String(control.value ?? '') }
+      feedbacks[liveId(control.field) + '_matches'] = {
+        name: `LIVE hardware beta readback · ${control.label} matches`, type: 'boolean',
+        defaultStyle: { color: 0xffffff, bgcolor: 0x10704d }, options: [expectedOption],
+        callback: (event: { options: ActionOptions }) => liveMatch(control.field, String(event.options.value ?? '')),
+      }
+    }
+    if (live.length) feedbacks.ucp_live_matches = {
+      name: 'LIVE hardware beta control readback matches value', type: 'boolean',
+      defaultStyle: { color: 0xffffff, bgcolor: 0x10704d },
+      options: [
+        { id: 'field', type: 'dropdown', label: 'Control', default: live[0].field,
+          choices: live.map((item) => ({ id: item.field, label: item.label })) },
+        { id: 'value', type: 'textinput', label: 'Expected value', default: String(live[0].value ?? '') },
+      ],
+      callback: (event: { options: ActionOptions }) => liveMatch(String(event.options.field ?? ''), String(event.options.value ?? '')),
+    }
     this.setFeedbackDefinitions(feedbacks as never)
   }
 
@@ -1542,12 +1673,25 @@ export default class DecimatorInstance extends InstanceBase {
     for (const control of fixtureControls(this.selectedDevice()?.configuration)) {
       definitions[fixtureId(control.field)] = { name: `UCP fixture ${control.label}` }
     }
+    for (const control of liveControls(this.selectedDevice()?.configuration)) {
+      definitions[liveId(control.field)] = { name: `LIVE hardware beta readback ${control.label}` }
+    }
+    Object.assign(definitions, {
+      ucp_live_armed: { name: 'LIVE hardware beta armed (yes/no)' },
+      ucp_live_write_status: { name: 'LIVE hardware beta last write status' },
+      ucp_live_write_field: { name: 'LIVE hardware beta last write field' },
+      ucp_live_write_baseline: { name: 'LIVE hardware beta last write baseline (record for restoration)' },
+      ucp_live_write_requested: { name: 'LIVE hardware beta last requested value' },
+      ucp_live_write_observed: { name: 'LIVE hardware beta last readback value' },
+      ucp_live_write_error: { name: 'LIVE hardware beta last write error (inspect before rearming)' },
+      ucp_live_write_restore_status: { name: 'LIVE hardware beta gateway rollback result (not physical validation)' },
+    })
     this.setVariableDefinitions(definitions as never)
   }
 
   private updateVariableDefinitionsIfDeviceModelChanged(): void {
     const model = this.selectedDevice()?.model ?? ''
-    const key = JSON.stringify([model, fixtureControls(this.selectedDevice()?.configuration).map((c) => c.field)])
+    const key = JSON.stringify([model, fixtureControls(this.selectedDevice()?.configuration).map((c) => c.field), liveControls(this.selectedDevice()?.configuration).map((c) => c.field)])
     if (key === this.variableModelKey) return
     this.variableModelKey = key
     this.updateVariableDefinitions(model)

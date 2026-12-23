@@ -22,7 +22,7 @@ export function buildBetaReport(input: Record<string, unknown>, firmware?: strin
   if (result === 'pass' && (restore !== 'exact' || !row.independent_evidence))
     throw new Error('Pass requires independent evidence and exact restoration')
   return {
-    schema: 'decimator-net-hardware-beta/1', candidate_version: field('candidate_version', '0.2.0b77') || 'unknown',
+    schema: 'decimator-net-hardware-beta/1', candidate_version: field('candidate_version', '0.2.0b78') || 'unknown',
     wheel_sha256: digest, model_prefix: prefix, hardware_revision: field('hardware_revision') || 'unknown',
     firmware: field('firmware') || firmware || 'unknown', ucp_version: field('ucp_version') || 'unknown', results: [row],
   }
