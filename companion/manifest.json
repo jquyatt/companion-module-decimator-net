@@ -4,8 +4,8 @@
   "id": "decimator-net",
   "name": "decimator-net",
   "shortname": "decimator-net",
-  "description": "Unofficial project module for controlling MD-HX and MD-LX through the local decimator-net service",
-  "version": "0.1.53",
+  "description": "Unofficial Decimator Companion module: existing MD-HX/MD-LX service controls and offline UCP fixture beta",
+  "version": "0.2.0-beta.1",
   "license": "MIT",
   "repository": "https://github.com/jquyatt/companion-module-decimator-net",
   "bugs": "https://github.com/jquyatt/companion-module-decimator-net/issues",
@@ -20,12 +20,16 @@
   "manufacturer": "decimator-net",
   "products": [
     "MD-HX",
-    "MD-LX"
+    "MD-LX",
+    "12G-CROSS",
+    "DMON-QUAD"
   ],
   "keywords": [
     "decimator",
     "md-hx",
     "md-lx",
+    "12g-cross",
+    "dmon-quad",
     "video"
   ]
 }

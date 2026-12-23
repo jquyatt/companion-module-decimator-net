@@ -1,13 +1,14 @@
 {
   "name": "companion-module-decimator-net",
-  "version": "0.1.53",
-  "description": "Unofficial Companion module for MD-HX and MD-LX using decimator-net",
+  "version": "0.2.0-beta.1",
+  "description": "Unofficial Decimator Companion module: existing MD-HX/MD-LX service controls and offline UCP fixture beta",
   "type": "module",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
-    "package": "npm run build && companion-module-build"
+    "test": "npm run build && node --test",
+    "package": "npm run build && companion-module-build --prerelease"
   },
   "license": "MIT",
   "dependencies": {

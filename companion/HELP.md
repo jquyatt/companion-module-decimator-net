@@ -1,23 +1,81 @@
-# Decimator connection
+# decimator-net connection (hardware beta)
 
-This is the unofficial, project-specific `decimator-net` module. Connect it to a local `decimator-net` server on the same host as Companion and keep the server's default loopback binding when both run on one host. For remote use, configure a network access passphrase and bind the service to a trusted interface. Choose any printable ASCII passphrase; there is no minimum length or complexity rule, and weaker passphrases are easier to guess. HTTP does not encrypt the passphrase or API traffic, so use a private VPN or TLS proxy and do not expose the service to the public internet. Enter the same passphrase in this connection's secret field. Enter the device serial from `/api/status`; use one Companion connection per converter. Actions that change settings target the configured serial; HX actions require an MD-HX and LX output mode requires an MD-LX.
+This is the unofficial decimator-net module, not a Decimator Design product.
+This independently distributed module version 0.2.0-beta.1 is paired with
+the separately installed decimator-net gateway 0.2.0b77. The UCP-derived register
+mapping and new Companion controls are an **offline fixture beta**, not
+hardware-verified live control or full UCP parity.
 
-Actions cover the mapped HX routing, output, scaler, TPG, test-audio, setup, overlay, and Audio Meters controls, plus MD-LX output mode. Feedbacks report whether the selected device is online, whether SDI or HDMI input is locked, and whether service polling, USB discovery, or the selected-device read failed. Variables expose model, serial, custom name, firmware, input lock/format, routes, scaler and output configuration, overlay state, Audio Meters settings, sample time, and the matching error details.
+## Start with the offline fixture (no USB required)
 
-Graticule controls (including the three observed geometry actions), all four Aspect menus, and the 16-character printable-ASCII UMD text field are available through the service. The variables `umd_text_bytes_hex` and `umd_text_escaped` expose the 16 stored UMD bytes and make non-printable codes visible. A front-panel test confirmed that NUL terminates the rendered overlay while later bytes remain stored; replacing NUL with a double quote revealed the suffix in QuickTime and Companion. Genlock, the complete UMD character repertoire, and shorter-label visual behavior remain unmapped. The web/service coverage notes record current evidence and remaining hardware checks.
+Install the matching gateway separately (for this release, 0.2.0b77) in a
+fresh Python virtual environment. No combined ZIP is required.
+In an empty working directory, create a synthetic 512-byte register image.
+The following command refuses to overwrite an existing image:
 
-Use `Export current configuration profile (JSON)` to read the selected device's mapped settings into the `profile_export_json` variable. This action does not write to the converter. `Apply configuration profile (JSON)` remains a separate explicit write action.
+```sh
+python -c "from pathlib import Path; p=Path('ucp-mqd-demo.bin'); f=p.open('xb'); raw=bytearray(b'GW'+bytes(510)); raw[0x7c]=0xa6; f.write(raw); f.close()"
+python -m decimator_net.ucp_fixture --image MQD001=ucp-mqd-demo.bin --port 8766
+```
 
-For either model, `Load observed MD-HX defaults profile (JSON)` or `Load observed MD-LX defaults profile (JSON)` reads that model's bundled profile into `observed_defaults_profile_json` and reports its result in `observed_defaults_profile_result`. Loading it does not change converter settings. Review the JSON in Variables. To apply it, add **Apply configuration profile (JSON)**, switch **Profile JSON** to expression mode, and select the same connection’s `observed_defaults_profile_json` variable using the variable picker. For a connection labeled `decimator_lx`, the expression is `$(decimator_lx:observed_defaults_profile_json)`. In plain text mode, paste the actual JSON. These profiles do not invoke the device's native Load Defaults command or restore unmapped settings. The MD-LX profile currently contains only its mapped output mode.
+Start Companion on the same computer. Import the bundled module in Modules,
+then add a new decimator-net connection pinned to 0.2.0-beta.1. Set its URL to `http://127.0.0.1:8766` (use the actual printed port)
+and serial to `MQD001`. Do not replace your existing production connection.
+Enable the connection only after you have set the intended fixture URL and serial.
+No passphrase is needed for the loopback-only fixture.
 
-Firmware updating is outside this project's scope; the firmware variable is read-only.
+The fixture advertises available controls, actions and matching feedbacks.
+Generated `ucp_<field>` variables report the current fixture state; use
+**UCP fixture control matches value** to compare it with a chosen value.
+Only advertised editable controls can be changed. Unknown or unsafe values
+remain read-only or unavailable. The fixture changes only memory and never
+opens USB; the input file remains unchanged. Stop the fixture server when
+finished. Do not assume the fixture represents actual hardware behavior.
 
-The explicit **Apply configuration profile (JSON)** action accepts a version 1 `decimator-net-profile` JSON object exported by the web panel's Setup page. It targets only this connection's configured serial and exposes the outcome in `profile_apply_result` and `profile_apply_error`. Steps run in order through the service's normal validated setters; if a later step fails, earlier successful changes remain applied. Profile format: `docs/config-profile-format.md` in the `decimator-net` project.
+Refer to the gateway beta's fixture and coverage documentation for other
+model prefixes, local layout payloads and optional EEPROM identity feedback.
+These files are private by default: do not share raw captures or EEPROM data.
 
-The secret token is sent as a bearer credential for status polling, control actions, and profile application. Without a token, only a loopback-bound service can start.
+## Physical hardware testing is a separate activity
 
-## Button presets
+The separate beta gateway has a read-only fleet scan for candidate models.
+The expanded UCP-derived controls cannot perform live USB writes. For a
+per-model hardware verification sweep, use an authorized, disconnected
+from production/off-air unit, stock UCP and the beta's read-only evidence.
+Close stock UCP before running a gateway USB scan; one application may own
+the USB device at a time. Record a known baseline, change only a single
+safe reversible control in stock UCP, confirm independently and restore
+the exact baseline. Stop immediately if restoration fails. Do not program
+flash, update firmware, restore a whole layout bank or use unknown controls.
+Do not operate on an on-air/production device.
 
-Open Presets and select your Decimator connection. Each model has HDMI and SDI input indicators that show LOCKED, NO LOCK, or OFFLINE. The HX adds two HDMI monitor routes and two scaler effects. The LX adds one button per input to send it to both outputs. Active controls follow the converter's reported settings.
+## Existing gateway behavior (legacy)
 
-For an HX demo, feed the scaler a live picture with readable text and watch the HDMI output. Select **SCALER to HDMI**, tap **MIRROR** to reverse the lettering, then tap it again to restore the previous orientation. Try **UPSIDE DOWN** for a vertical flip. **HDMI IN to HDMI** shows the direct HDMI input for comparison.
+The project's existing live MD-HX and MD-LX services retain their supported
+actions. Those actions can change physical settings; they are distinct from
+the offline fixture beta. Keep the default `http://127.0.0.1:8765` loopback
+binding and use a separate connection per converter. Do not point the beta
+fixture connection at a live gateway. Old gateway versions may advertise
+different model-specific actions; they are not part of this beta's live
+validation scope. Do not use those actions as proof of hardware parity.
+
+For deliberate legacy use, a remote service requires a network access
+passphrase. Plain HTTP does not encrypt its credential or API traffic.
+Use a private VPN or TLS proxy; never expose the service to the internet.
+Existing configuration profile actions are physical writes on live
+services, can leave earlier changes applied after a partial failure, and
+are outside the fixture sweep. Neither native Load Defaults nor firmware
+updates are supported by the module.
+
+## Hardware beta reports (local)
+
+Use **Prepare hardware beta report JSON (local)** for a single result.
+Enter the candidate wheel SHA-256 and three-letter model prefix. Firmware
+can be supplied directly or read from the selected device. The action
+creates JSON in `beta_report_json`; it never submits a report. Only mark
+hardware **pass** with independent physical/readback evidence and exact
+restoration. Fixture results alone are not hardware passes.
+
+Validate using `decimator-net --beta-report report.json`. Redact serial
+numbers, credentials, identifying screenshots and raw dumps. Follow the
+gateway release's REPORTING.md and SWEEP.md for the review workflow.

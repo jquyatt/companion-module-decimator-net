@@ -1,0 +1,3000 @@
+{
+  "source": "Offline snapshots from decimator-net _model_control_entries; synthetic zero-register baselines, with DMON AM_Combination set to valid code 1 and all window UMDs enabled.",
+  "models": {
+    "12G-CROSS": [
+      {
+        "field": "SO_Source",
+        "label": "SDI output source",
+        "area": "Control / routing",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "SDI IN"
+          },
+          {
+            "value": 1,
+            "label": "HDMI IN"
+          },
+          {
+            "value": 2,
+            "label": "Scaler/TPG"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "HO_Source",
+        "label": "HDMI output source",
+        "area": "Control / multiview",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "SDI IN"
+          },
+          {
+            "value": 1,
+            "label": "HDMI IN"
+          },
+          {
+            "value": 2,
+            "label": "Scaler/TPG"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "DUC_Source",
+        "label": "Scaler input source",
+        "area": "Control / routing",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "SDI IN"
+          },
+          {
+            "value": 1,
+            "label": "HDMI IN"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "DUC_Ref",
+        "label": "Scaler reference",
+        "area": "Control / routing",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Source"
+          },
+          {
+            "value": 1,
+            "label": "Free-Run"
+          },
+          {
+            "value": 2,
+            "label": "SDI IN"
+          },
+          {
+            "value": 3,
+            "label": "HDMI IN"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "DUCFormat",
+        "label": "Scaler output format",
+        "area": "Scaling / TPG",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "SD 720x480i59.94"
+          },
+          {
+            "value": 1,
+            "label": "SD 720x576i50"
+          },
+          {
+            "value": 2,
+            "label": "ED 720x480p59.94"
+          },
+          {
+            "value": 3,
+            "label": "ED 720x576p50"
+          },
+          {
+            "value": 4,
+            "label": "HD 1280x720p60"
+          },
+          {
+            "value": 5,
+            "label": "HD 1280x720p59.94"
+          },
+          {
+            "value": 6,
+            "label": "HD 1280x720p50"
+          },
+          {
+            "value": 7,
+            "label": "HD 1280x720p30"
+          },
+          {
+            "value": 8,
+            "label": "HD 1280x720p29.97"
+          },
+          {
+            "value": 9,
+            "label": "HD 1280x720p25"
+          },
+          {
+            "value": 10,
+            "label": "HD 1280x720p24"
+          },
+          {
+            "value": 11,
+            "label": "HD 1280x720p23.98"
+          },
+          {
+            "value": 12,
+            "label": "HD 1920x1080i60"
+          },
+          {
+            "value": 13,
+            "label": "HD 1920x1080i59.94"
+          },
+          {
+            "value": 14,
+            "label": "HD 1920x1080i50"
+          },
+          {
+            "value": 15,
+            "label": "HD 1920x1080psf30"
+          },
+          {
+            "value": 16,
+            "label": "HD 1920x1080psf29.97"
+          },
+          {
+            "value": 17,
+            "label": "HD 1920x1080psf25"
+          },
+          {
+            "value": 18,
+            "label": "HD 1920x1080psf24"
+          },
+          {
+            "value": 19,
+            "label": "HD 1920x1080psf23.98"
+          },
+          {
+            "value": 20,
+            "label": "HD 1920x1080p30"
+          },
+          {
+            "value": 21,
+            "label": "HD 1920x1080p29.97"
+          },
+          {
+            "value": 22,
+            "label": "HD 1920x1080p25"
+          },
+          {
+            "value": 23,
+            "label": "HD 1920x1080p24"
+          },
+          {
+            "value": 24,
+            "label": "HD 1920x1080p23.98"
+          },
+          {
+            "value": 25,
+            "label": "HD 2Kpsf30"
+          },
+          {
+            "value": 26,
+            "label": "HD 2Kpsf29.97"
+          },
+          {
+            "value": 27,
+            "label": "HD 2Kpsf25"
+          },
+          {
+            "value": 28,
+            "label": "HD 2Kpsf24"
+          },
+          {
+            "value": 29,
+            "label": "HD 2Kpsf23.98"
+          },
+          {
+            "value": 30,
+            "label": "HD 2Kp30"
+          },
+          {
+            "value": 31,
+            "label": "HD 2Kp29.97"
+          },
+          {
+            "value": 32,
+            "label": "HD 2Kp25"
+          },
+          {
+            "value": 33,
+            "label": "HD 2Kp24"
+          },
+          {
+            "value": 34,
+            "label": "HD 2Kp23.98"
+          },
+          {
+            "value": 35,
+            "label": "3G 1920x1080p60"
+          },
+          {
+            "value": 36,
+            "label": "3G 1920x1080p59.94"
+          },
+          {
+            "value": 37,
+            "label": "3G 1920x1080p50"
+          },
+          {
+            "value": 38,
+            "label": "3G 2Kp60"
+          },
+          {
+            "value": 39,
+            "label": "3G 2Kp59.94"
+          },
+          {
+            "value": 40,
+            "label": "3G 2Kp50"
+          },
+          {
+            "value": 41,
+            "label": "6G 2160p30"
+          },
+          {
+            "value": 42,
+            "label": "6G 2160p29.97"
+          },
+          {
+            "value": 43,
+            "label": "6G 2160p25"
+          },
+          {
+            "value": 44,
+            "label": "6G 2160p24"
+          },
+          {
+            "value": 45,
+            "label": "6G 2160p23.98"
+          },
+          {
+            "value": 46,
+            "label": "6G 4Kp30"
+          },
+          {
+            "value": 47,
+            "label": "6G 4Kp29.97"
+          },
+          {
+            "value": 48,
+            "label": "6G 4Kp25"
+          },
+          {
+            "value": 49,
+            "label": "6G 4Kp24"
+          },
+          {
+            "value": 50,
+            "label": "6G 4Kp23.98"
+          },
+          {
+            "value": 51,
+            "label": "12G 2160p60"
+          },
+          {
+            "value": 52,
+            "label": "12G 2160p59.94"
+          },
+          {
+            "value": 53,
+            "label": "12G 2160p50"
+          },
+          {
+            "value": 54,
+            "label": "12G 4Kp60"
+          },
+          {
+            "value": 55,
+            "label": "12G 4Kp59.94"
+          },
+          {
+            "value": 56,
+            "label": "12G 4Kp50"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "Genlock",
+        "label": "Genlock",
+        "area": "Control / routing",
+        "type": "select",
+        "options": [
+          {
+            "value": 1,
+            "label": "If Present"
+          },
+          {
+            "value": 2,
+            "label": "Always"
+          },
+          {
+            "value": 0,
+            "label": "No"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "HO_Type",
+        "label": "HDMI output type",
+        "area": "Control / multiview",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "DVI RGB444"
+          },
+          {
+            "value": 1,
+            "label": "HDMI RGB444 2C"
+          },
+          {
+            "value": 2,
+            "label": "HDMI YCbCr444 2C"
+          },
+          {
+            "value": 3,
+            "label": "HDMI YCbCr422 2C"
+          },
+          {
+            "value": 4,
+            "label": "HDMI RGB444 8C"
+          },
+          {
+            "value": 5,
+            "label": "HDMI YCbCr444 8C"
+          },
+          {
+            "value": 6,
+            "label": "HDMI YCbCr422 8C"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "DUC_HF",
+        "label": "Scaler horizontal filter",
+        "area": "Scaling / TPG",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Auto"
+          },
+          {
+            "value": 4,
+            "label": "None"
+          },
+          {
+            "value": 5,
+            "label": "Low"
+          },
+          {
+            "value": 6,
+            "label": "Medium"
+          },
+          {
+            "value": 7,
+            "label": "High"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "Aspect_SD_Input",
+        "label": "SD input aspect",
+        "area": "Aspect",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "4:3"
+          },
+          {
+            "value": 1,
+            "label": "14:9"
+          },
+          {
+            "value": 2,
+            "label": "16:9"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "Aspect_SD_Output",
+        "label": "SD output aspect",
+        "area": "Aspect",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "4:3"
+          },
+          {
+            "value": 1,
+            "label": "14:9"
+          },
+          {
+            "value": 2,
+            "label": "16:9"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "Aspect_Image_Input",
+        "label": "Input image aspect",
+        "area": "Aspect",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Input"
+          },
+          {
+            "value": 1,
+            "label": "4:3 (1.333)"
+          },
+          {
+            "value": 2,
+            "label": "14:9 (1.556)"
+          },
+          {
+            "value": 3,
+            "label": "16:9 (1.778)"
+          },
+          {
+            "value": 4,
+            "label": "256:135 (1.896)"
+          },
+          {
+            "value": 5,
+            "label": "64:87 (0.736)"
+          },
+          {
+            "value": 6,
+            "label": "3:4 (0.75)"
+          },
+          {
+            "value": 7,
+            "label": "1:1 (1)"
+          },
+          {
+            "value": 8,
+            "label": "5:4 (1.25)"
+          },
+          {
+            "value": 9,
+            "label": "32:25 (1.28)"
+          },
+          {
+            "value": 10,
+            "label": "192:145 (1.324)"
+          },
+          {
+            "value": 11,
+            "label": "296:221 (1.339)"
+          },
+          {
+            "value": 12,
+            "label": "960:617 (1.556)"
+          },
+          {
+            "value": 13,
+            "label": "467:300 (1.557)"
+          },
+          {
+            "value": 14,
+            "label": "51:32 (1.594)"
+          },
+          {
+            "value": 15,
+            "label": "307:192 (1.599)"
+          },
+          {
+            "value": 16,
+            "label": "8:5 (1.6)"
+          },
+          {
+            "value": 17,
+            "label": "5:3 (1.667)"
+          },
+          {
+            "value": 18,
+            "label": "53:30 (1.767)"
+          },
+          {
+            "value": 19,
+            "label": "85:48 (1.771)"
+          },
+          {
+            "value": 20,
+            "label": "133:75 (1.773)"
+          },
+          {
+            "value": 21,
+            "label": "71:40 (1.775)"
+          },
+          {
+            "value": 22,
+            "label": "932:525 (1.775)"
+          },
+          {
+            "value": 23,
+            "label": "341:192 (1.776)"
+          },
+          {
+            "value": 24,
+            "label": "683:384 (1.779)"
+          },
+          {
+            "value": 25,
+            "label": "9:5 (1.8)"
+          },
+          {
+            "value": 26,
+            "label": "64:35 (1.829)"
+          },
+          {
+            "value": 27,
+            "label": "72:35 (2.057)"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "Aspect_Image_Output",
+        "label": "Output image aspect",
+        "area": "Aspect",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "AN or LB or PB"
+          },
+          {
+            "value": 1,
+            "label": "AN or CC"
+          },
+          {
+            "value": 2,
+            "label": "AN or LC or TC"
+          },
+          {
+            "value": 3,
+            "label": "AN or RC or BC"
+          },
+          {
+            "value": 4,
+            "label": "16:9"
+          },
+          {
+            "value": 5,
+            "label": "Stretch"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "SI_CS_UD",
+        "label": "SDI 6G/12G IN colour space",
+        "area": "Colour",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "709"
+          },
+          {
+            "value": 1,
+            "label": "2020"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "SI_CS_3G",
+        "label": "SDI 3G IN colour space",
+        "area": "Colour",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "709"
+          },
+          {
+            "value": 1,
+            "label": "2020"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "HI_CS_VESA",
+        "label": "HDMI VESA IN colour space",
+        "area": "Colour",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "601"
+          },
+          {
+            "value": 1,
+            "label": "709"
+          },
+          {
+            "value": 2,
+            "label": "2020"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "HI_CS_UD",
+        "label": "HDMI 6G/12G IN colour space",
+        "area": "Colour",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "709"
+          },
+          {
+            "value": 1,
+            "label": "2020"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "HI_CS_3G",
+        "label": "HDMI 3G IN colour space",
+        "area": "Colour",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "709"
+          },
+          {
+            "value": 1,
+            "label": "2020"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "LCDOffTime",
+        "label": "LCD off time",
+        "area": "Setup",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "5 seconds"
+          },
+          {
+            "value": 1,
+            "label": "15 seconds"
+          },
+          {
+            "value": 2,
+            "label": "30 seconds"
+          },
+          {
+            "value": 3,
+            "label": "1 minute"
+          },
+          {
+            "value": 4,
+            "label": "5 minutes"
+          },
+          {
+            "value": 5,
+            "label": "10 minutes"
+          },
+          {
+            "value": 6,
+            "label": "30 minutes"
+          },
+          {
+            "value": 7,
+            "label": "NEVER"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "ReturnToStatusTime",
+        "label": "Return to status time",
+        "area": "Setup",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "5 seconds"
+          },
+          {
+            "value": 1,
+            "label": "15 seconds"
+          },
+          {
+            "value": 2,
+            "label": "30 seconds"
+          },
+          {
+            "value": 3,
+            "label": "1 minute"
+          },
+          {
+            "value": 4,
+            "label": "5 minutes"
+          },
+          {
+            "value": 5,
+            "label": "10 minutes"
+          },
+          {
+            "value": 6,
+            "label": "30 minutes"
+          },
+          {
+            "value": 7,
+            "label": "NEVER"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "HDMI_Pair1",
+        "label": "HDMI Out Pair 1",
+        "area": "Audio",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Group 1 Pair 1"
+          },
+          {
+            "value": 1,
+            "label": "Group 1 Pair 2"
+          },
+          {
+            "value": 2,
+            "label": "Group 2 Pair 1"
+          },
+          {
+            "value": 3,
+            "label": "Group 2 Pair 2"
+          },
+          {
+            "value": 4,
+            "label": "Group 3 Pair 1"
+          },
+          {
+            "value": 5,
+            "label": "Group 3 Pair 2"
+          },
+          {
+            "value": 6,
+            "label": "Group 4 Pair 1"
+          },
+          {
+            "value": 7,
+            "label": "Group 4 Pair 2"
+          },
+          {
+            "value": 15,
+            "label": "Off"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "HDMI_Pair2",
+        "label": "HDMI Out Pair 2",
+        "area": "Audio",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Group 1 Pair 1"
+          },
+          {
+            "value": 1,
+            "label": "Group 1 Pair 2"
+          },
+          {
+            "value": 2,
+            "label": "Group 2 Pair 1"
+          },
+          {
+            "value": 3,
+            "label": "Group 2 Pair 2"
+          },
+          {
+            "value": 4,
+            "label": "Group 3 Pair 1"
+          },
+          {
+            "value": 5,
+            "label": "Group 3 Pair 2"
+          },
+          {
+            "value": 6,
+            "label": "Group 4 Pair 1"
+          },
+          {
+            "value": 7,
+            "label": "Group 4 Pair 2"
+          },
+          {
+            "value": 15,
+            "label": "Off"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "HDMI_Pair3",
+        "label": "HDMI Out Pair 3",
+        "area": "Audio",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Group 1 Pair 1"
+          },
+          {
+            "value": 1,
+            "label": "Group 1 Pair 2"
+          },
+          {
+            "value": 2,
+            "label": "Group 2 Pair 1"
+          },
+          {
+            "value": 3,
+            "label": "Group 2 Pair 2"
+          },
+          {
+            "value": 4,
+            "label": "Group 3 Pair 1"
+          },
+          {
+            "value": 5,
+            "label": "Group 3 Pair 2"
+          },
+          {
+            "value": 6,
+            "label": "Group 4 Pair 1"
+          },
+          {
+            "value": 7,
+            "label": "Group 4 Pair 2"
+          },
+          {
+            "value": 15,
+            "label": "Off"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "HDMI_Pair4",
+        "label": "HDMI Out Pair 4",
+        "area": "Audio",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Group 1 Pair 1"
+          },
+          {
+            "value": 1,
+            "label": "Group 1 Pair 2"
+          },
+          {
+            "value": 2,
+            "label": "Group 2 Pair 1"
+          },
+          {
+            "value": 3,
+            "label": "Group 2 Pair 2"
+          },
+          {
+            "value": 4,
+            "label": "Group 3 Pair 1"
+          },
+          {
+            "value": 5,
+            "label": "Group 3 Pair 2"
+          },
+          {
+            "value": 6,
+            "label": "Group 4 Pair 1"
+          },
+          {
+            "value": 7,
+            "label": "Group 4 Pair 2"
+          },
+          {
+            "value": 15,
+            "label": "Off"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "SDI_Pair1",
+        "label": "SDI Out Pair 1",
+        "area": "Audio",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Group 1 Pair 1"
+          },
+          {
+            "value": 1,
+            "label": "Group 1 Pair 2"
+          },
+          {
+            "value": 2,
+            "label": "Group 2 Pair 1"
+          },
+          {
+            "value": 3,
+            "label": "Group 2 Pair 2"
+          },
+          {
+            "value": 4,
+            "label": "Group 3 Pair 1"
+          },
+          {
+            "value": 5,
+            "label": "Group 3 Pair 2"
+          },
+          {
+            "value": 6,
+            "label": "Group 4 Pair 1"
+          },
+          {
+            "value": 7,
+            "label": "Group 4 Pair 2"
+          },
+          {
+            "value": 15,
+            "label": "Off"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "SDI_Pair2",
+        "label": "SDI Out Pair 2",
+        "area": "Audio",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Group 1 Pair 1"
+          },
+          {
+            "value": 1,
+            "label": "Group 1 Pair 2"
+          },
+          {
+            "value": 2,
+            "label": "Group 2 Pair 1"
+          },
+          {
+            "value": 3,
+            "label": "Group 2 Pair 2"
+          },
+          {
+            "value": 4,
+            "label": "Group 3 Pair 1"
+          },
+          {
+            "value": 5,
+            "label": "Group 3 Pair 2"
+          },
+          {
+            "value": 6,
+            "label": "Group 4 Pair 1"
+          },
+          {
+            "value": 7,
+            "label": "Group 4 Pair 2"
+          },
+          {
+            "value": 15,
+            "label": "Off"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "SDI_Pair3",
+        "label": "SDI Out Pair 3",
+        "area": "Audio",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Group 1 Pair 1"
+          },
+          {
+            "value": 1,
+            "label": "Group 1 Pair 2"
+          },
+          {
+            "value": 2,
+            "label": "Group 2 Pair 1"
+          },
+          {
+            "value": 3,
+            "label": "Group 2 Pair 2"
+          },
+          {
+            "value": 4,
+            "label": "Group 3 Pair 1"
+          },
+          {
+            "value": 5,
+            "label": "Group 3 Pair 2"
+          },
+          {
+            "value": 6,
+            "label": "Group 4 Pair 1"
+          },
+          {
+            "value": 7,
+            "label": "Group 4 Pair 2"
+          },
+          {
+            "value": 15,
+            "label": "Off"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "SDI_Pair4",
+        "label": "SDI Out Pair 4",
+        "area": "Audio",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Group 1 Pair 1"
+          },
+          {
+            "value": 1,
+            "label": "Group 1 Pair 2"
+          },
+          {
+            "value": 2,
+            "label": "Group 2 Pair 1"
+          },
+          {
+            "value": 3,
+            "label": "Group 2 Pair 2"
+          },
+          {
+            "value": 4,
+            "label": "Group 3 Pair 1"
+          },
+          {
+            "value": 5,
+            "label": "Group 3 Pair 2"
+          },
+          {
+            "value": 6,
+            "label": "Group 4 Pair 1"
+          },
+          {
+            "value": 7,
+            "label": "Group 4 Pair 2"
+          },
+          {
+            "value": 15,
+            "label": "Off"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "SDI_Pair5",
+        "label": "SDI Out Pair 5",
+        "area": "Audio",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Group 1 Pair 1"
+          },
+          {
+            "value": 1,
+            "label": "Group 1 Pair 2"
+          },
+          {
+            "value": 2,
+            "label": "Group 2 Pair 1"
+          },
+          {
+            "value": 3,
+            "label": "Group 2 Pair 2"
+          },
+          {
+            "value": 4,
+            "label": "Group 3 Pair 1"
+          },
+          {
+            "value": 5,
+            "label": "Group 3 Pair 2"
+          },
+          {
+            "value": 6,
+            "label": "Group 4 Pair 1"
+          },
+          {
+            "value": 7,
+            "label": "Group 4 Pair 2"
+          },
+          {
+            "value": 15,
+            "label": "Off"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "SDI_Pair6",
+        "label": "SDI Out Pair 6",
+        "area": "Audio",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Group 1 Pair 1"
+          },
+          {
+            "value": 1,
+            "label": "Group 1 Pair 2"
+          },
+          {
+            "value": 2,
+            "label": "Group 2 Pair 1"
+          },
+          {
+            "value": 3,
+            "label": "Group 2 Pair 2"
+          },
+          {
+            "value": 4,
+            "label": "Group 3 Pair 1"
+          },
+          {
+            "value": 5,
+            "label": "Group 3 Pair 2"
+          },
+          {
+            "value": 6,
+            "label": "Group 4 Pair 1"
+          },
+          {
+            "value": 7,
+            "label": "Group 4 Pair 2"
+          },
+          {
+            "value": 15,
+            "label": "Off"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "SDI_Pair7",
+        "label": "SDI Out Pair 7",
+        "area": "Audio",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Group 1 Pair 1"
+          },
+          {
+            "value": 1,
+            "label": "Group 1 Pair 2"
+          },
+          {
+            "value": 2,
+            "label": "Group 2 Pair 1"
+          },
+          {
+            "value": 3,
+            "label": "Group 2 Pair 2"
+          },
+          {
+            "value": 4,
+            "label": "Group 3 Pair 1"
+          },
+          {
+            "value": 5,
+            "label": "Group 3 Pair 2"
+          },
+          {
+            "value": 6,
+            "label": "Group 4 Pair 1"
+          },
+          {
+            "value": 7,
+            "label": "Group 4 Pair 2"
+          },
+          {
+            "value": 15,
+            "label": "Off"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "SDI_Pair8",
+        "label": "SDI Out Pair 8",
+        "area": "Audio",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Group 1 Pair 1"
+          },
+          {
+            "value": 1,
+            "label": "Group 1 Pair 2"
+          },
+          {
+            "value": 2,
+            "label": "Group 2 Pair 1"
+          },
+          {
+            "value": 3,
+            "label": "Group 2 Pair 2"
+          },
+          {
+            "value": 4,
+            "label": "Group 3 Pair 1"
+          },
+          {
+            "value": 5,
+            "label": "Group 3 Pair 2"
+          },
+          {
+            "value": 6,
+            "label": "Group 4 Pair 1"
+          },
+          {
+            "value": 7,
+            "label": "Group 4 Pair 2"
+          },
+          {
+            "value": 15,
+            "label": "Off"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "PSFINEnable",
+        "label": "1080i as PSF",
+        "area": "Scaling / TPG",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "Loop_Enable",
+        "label": "Output loop",
+        "area": "Control / routing",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "OUT_3G_B",
+        "label": "3G output level B",
+        "area": "Control / routing",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "AutoSave",
+        "label": "Auto Save",
+        "area": "Setup",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "DUC_H_FLIP_EN",
+        "label": "Horizontal flip",
+        "area": "Scaling / TPG",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "DUC_V_FLIP_EN",
+        "label": "Vertical flip",
+        "area": "Scaling / TPG",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "SI_CS_UD_Always",
+        "label": "SDI 6G/12G IN Use Always",
+        "area": "Colour",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "SI_CS_3G_Always",
+        "label": "SDI 3G IN Use Always",
+        "area": "Colour",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "HI_CS_VESA_Always",
+        "label": "HDMI VESA IN Use Always",
+        "area": "Colour",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "HI_CS_UD_Always",
+        "label": "HDMI 6G/12G IN Use Always",
+        "area": "Colour",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "HI_CS_3G_Always",
+        "label": "HDMI 3G IN Use Always",
+        "area": "Colour",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "HO_YCbCr_Full",
+        "label": "HDMI Y,Cb,Cr OUT full range",
+        "area": "Colour",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "HO_RGB_Full",
+        "label": "HDMI RGB OUT full range",
+        "area": "Colour",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "DUC_MOT_DET_LEVEL",
+        "label": "Motion detect level",
+        "area": "Scaling / TPG",
+        "type": "number",
+        "min": 0,
+        "max": 1023,
+        "value": 0
+      }
+    ],
+    "DMON-QUAD": [
+      {
+        "field": "HO_Type",
+        "label": "HDMI output type",
+        "area": "Control / multiview",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "DVI RGB444"
+          },
+          {
+            "value": 1,
+            "label": "HDMI RGB444 2C"
+          },
+          {
+            "value": 2,
+            "label": "HDMI YCbCr444 2C"
+          },
+          {
+            "value": 3,
+            "label": "HDMI YCbCr422 2C"
+          },
+          {
+            "value": 4,
+            "label": "HDMI RGB444 8C"
+          },
+          {
+            "value": 5,
+            "label": "HDMI YCbCr444 8C"
+          },
+          {
+            "value": 6,
+            "label": "HDMI YCbCr422 8C"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "MVReference",
+        "label": "Multiview reference",
+        "area": "Control / multiview",
+        "type": "select",
+        "options": [
+          {
+            "value": 1,
+            "label": "Window 1"
+          },
+          {
+            "value": 0,
+            "label": "Free-Run"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "MVAudioSource",
+        "label": "Multiview audio source",
+        "area": "Control / multiview",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Window 1"
+          },
+          {
+            "value": 1,
+            "label": "Window 2"
+          },
+          {
+            "value": 2,
+            "label": "Window 3"
+          },
+          {
+            "value": 3,
+            "label": "Window 4"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "OSAudioSourceIDEnable",
+        "label": "Audio source ID overlay",
+        "area": "Control",
+        "type": "select",
+        "options": [
+          {
+            "value": 1,
+            "label": "Show for 5 sec"
+          },
+          {
+            "value": 2,
+            "label": "Show Always"
+          },
+          {
+            "value": 0,
+            "label": "Off"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "OSINFormatEnable",
+        "label": "Input format overlay",
+        "area": "Control",
+        "type": "select",
+        "options": [
+          {
+            "value": 1,
+            "label": "Show for 5 sec"
+          },
+          {
+            "value": 2,
+            "label": "Show Always"
+          },
+          {
+            "value": 0,
+            "label": "Off"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "UMDs_Justify",
+        "label": "UMD justification",
+        "area": "UMDs",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Centre"
+          },
+          {
+            "value": 1,
+            "label": "Left"
+          },
+          {
+            "value": 2,
+            "label": "Right"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "LCDOffTime",
+        "label": "LCD off time",
+        "area": "Setup",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "T 5S"
+          },
+          {
+            "value": 1,
+            "label": "T 15S"
+          },
+          {
+            "value": 2,
+            "label": "T 30S"
+          },
+          {
+            "value": 3,
+            "label": "T 1M"
+          },
+          {
+            "value": 4,
+            "label": "T 5M"
+          },
+          {
+            "value": 5,
+            "label": "T 10M"
+          },
+          {
+            "value": 6,
+            "label": "T 30M"
+          },
+          {
+            "value": 7,
+            "label": "Never"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "ReturnToStatusTime",
+        "label": "Return to status time",
+        "area": "Setup",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "T 5S"
+          },
+          {
+            "value": 1,
+            "label": "T 15S"
+          },
+          {
+            "value": 2,
+            "label": "T 30S"
+          },
+          {
+            "value": 3,
+            "label": "T 1M"
+          },
+          {
+            "value": 4,
+            "label": "T 5M"
+          },
+          {
+            "value": 5,
+            "label": "T 10M"
+          },
+          {
+            "value": 6,
+            "label": "T 30M"
+          },
+          {
+            "value": 7,
+            "label": "Never"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "OutputMultiViewer",
+        "label": "Multiview output",
+        "area": "Control / multiview",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "FSScaled",
+        "label": "Pass scaled",
+        "area": "Control / multiview",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "OUT_3G_B",
+        "label": "3G output level B",
+        "area": "Control / routing",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "AutoSave",
+        "label": "Auto Save",
+        "area": "Setup",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "UMDs_W1_Enable",
+        "label": "Window 1 UMD enable",
+        "area": "UMDs",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "UMDs_W2_Enable",
+        "label": "Window 2 UMD enable",
+        "area": "UMDs",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "UMDs_W3_Enable",
+        "label": "Window 3 UMD enable",
+        "area": "UMDs",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "UMDs_W4_Enable",
+        "label": "Window 4 UMD enable",
+        "area": "UMDs",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "MV_HFlip1",
+        "label": "Window 1 horizontal flip",
+        "area": "Multiview flip",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "MV_HFlip2",
+        "label": "Window 2 horizontal flip",
+        "area": "Multiview flip",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "MV_HFlip3",
+        "label": "Window 3 horizontal flip",
+        "area": "Multiview flip",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "MV_HFlip4",
+        "label": "Window 4 horizontal flip",
+        "area": "Multiview flip",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "MV_VFlip1",
+        "label": "Window 1 vertical flip",
+        "area": "Multiview flip",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "MV_VFlip2",
+        "label": "Window 2 vertical flip",
+        "area": "Multiview flip",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "MV_VFlip3",
+        "label": "Window 3 vertical flip",
+        "area": "Multiview flip",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "MV_VFlip4",
+        "label": "Window 4 vertical flip",
+        "area": "Multiview flip",
+        "type": "toggle",
+        "value": 0
+      },
+      {
+        "field": "OutputSelect",
+        "label": "Output selection",
+        "area": "Control / multiview",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Multi-View"
+          },
+          {
+            "value": 1,
+            "label": "Window 1"
+          },
+          {
+            "value": 2,
+            "label": "Window 2"
+          },
+          {
+            "value": 3,
+            "label": "Window 3"
+          },
+          {
+            "value": 4,
+            "label": "Window 4"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "MVFormat",
+        "label": "Multiview output format",
+        "area": "Control / multiview",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "SD 720x487i59.94"
+          },
+          {
+            "value": 1,
+            "label": "SD 720x576i50"
+          },
+          {
+            "value": 2,
+            "label": "HD 1920x1080i60"
+          },
+          {
+            "value": 3,
+            "label": "HD 1920x1080i59.94"
+          },
+          {
+            "value": 4,
+            "label": "HD 1920x1080i50"
+          },
+          {
+            "value": 5,
+            "label": "HD 1920x1080psf30"
+          },
+          {
+            "value": 6,
+            "label": "HD 1920x1080psf29.97"
+          },
+          {
+            "value": 7,
+            "label": "HD 1920x1080psf25"
+          },
+          {
+            "value": 8,
+            "label": "HD 1920x1080psf24"
+          },
+          {
+            "value": 9,
+            "label": "HD 1920x1080psf23.98"
+          },
+          {
+            "value": 10,
+            "label": "HD 1920x1080p30"
+          },
+          {
+            "value": 11,
+            "label": "HD 1920x1080p29.97"
+          },
+          {
+            "value": 12,
+            "label": "HD 1920x1080p25"
+          },
+          {
+            "value": 13,
+            "label": "HD 1920x1080p24"
+          },
+          {
+            "value": 14,
+            "label": "HD 1920x1080p23.98"
+          },
+          {
+            "value": 15,
+            "label": "HD 1280x720p60"
+          },
+          {
+            "value": 16,
+            "label": "HD 1280x720p59.94"
+          },
+          {
+            "value": 17,
+            "label": "HD 1280x720p50"
+          },
+          {
+            "value": 18,
+            "label": "HD 1280x720p30"
+          },
+          {
+            "value": 19,
+            "label": "HD 1280x720p29.97"
+          },
+          {
+            "value": 20,
+            "label": "HD 1280x720p25"
+          },
+          {
+            "value": 21,
+            "label": "HD 1280x720p24"
+          },
+          {
+            "value": 22,
+            "label": "HD 1280x720p23.98"
+          },
+          {
+            "value": 23,
+            "label": "3G 1920x1080p60"
+          },
+          {
+            "value": 24,
+            "label": "3G 1920x1080p59.94"
+          },
+          {
+            "value": 25,
+            "label": "3G 1920x1080p50"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "NumWindows",
+        "label": "Window count",
+        "area": "Control / multiview",
+        "type": "select",
+        "options": [
+          {
+            "value": 1,
+            "label": "1 window"
+          },
+          {
+            "value": 2,
+            "label": "2 windows"
+          },
+          {
+            "value": 3,
+            "label": "3 windows"
+          },
+          {
+            "value": 4,
+            "label": "4 windows"
+          }
+        ],
+        "value": 1
+      },
+      {
+        "field": "MVLayout",
+        "label": "Multiview layout",
+        "area": "Control / multiview",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "100%"
+          },
+          {
+            "value": 1,
+            "label": "100% with Border"
+          },
+          {
+            "value": 2,
+            "label": "90%"
+          },
+          {
+            "value": 3,
+            "label": "90% with Border"
+          },
+          {
+            "value": 4,
+            "label": "100% with Gap"
+          },
+          {
+            "value": 5,
+            "label": "100% with Border + Gap"
+          },
+          {
+            "value": 6,
+            "label": "90% with Gap"
+          },
+          {
+            "value": 7,
+            "label": "90% with Border + Gap"
+          },
+          {
+            "value": 8,
+            "label": "Custom 1"
+          },
+          {
+            "value": 9,
+            "label": "Custom 2"
+          },
+          {
+            "value": 10,
+            "label": "Custom 3"
+          },
+          {
+            "value": 11,
+            "label": "Custom 4"
+          },
+          {
+            "value": 12,
+            "label": "Custom 5"
+          },
+          {
+            "value": 13,
+            "label": "Custom 6"
+          },
+          {
+            "value": 14,
+            "label": "Custom 7"
+          },
+          {
+            "value": 15,
+            "label": "Custom 8"
+          },
+          {
+            "value": 16,
+            "label": "Custom 9"
+          },
+          {
+            "value": 17,
+            "label": "Custom 10"
+          },
+          {
+            "value": 18,
+            "label": "Custom 11"
+          },
+          {
+            "value": 19,
+            "label": "Custom 12"
+          },
+          {
+            "value": 20,
+            "label": "Custom 13"
+          },
+          {
+            "value": 21,
+            "label": "Custom 14"
+          },
+          {
+            "value": 22,
+            "label": "Custom 15"
+          },
+          {
+            "value": 23,
+            "label": "Custom 16"
+          },
+          {
+            "value": 24,
+            "label": "Custom 17"
+          },
+          {
+            "value": 25,
+            "label": "Custom 18"
+          },
+          {
+            "value": 26,
+            "label": "Custom 19"
+          },
+          {
+            "value": 27,
+            "label": "Custom 20"
+          },
+          {
+            "value": 28,
+            "label": "Custom 21"
+          },
+          {
+            "value": 29,
+            "label": "Custom 22"
+          },
+          {
+            "value": 30,
+            "label": "Top to Bottom"
+          },
+          {
+            "value": 31,
+            "label": "Left to Right"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "Background",
+        "label": "Background colour",
+        "area": "Control",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Black"
+          },
+          {
+            "value": 1,
+            "label": "Blue"
+          },
+          {
+            "value": 2,
+            "label": "Green"
+          },
+          {
+            "value": 3,
+            "label": "Cyan"
+          },
+          {
+            "value": 4,
+            "label": "Red"
+          },
+          {
+            "value": 5,
+            "label": "Magenta"
+          },
+          {
+            "value": 6,
+            "label": "Yellow"
+          },
+          {
+            "value": 7,
+            "label": "White"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "BorderColour",
+        "label": "Border colour",
+        "area": "Control",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Black"
+          },
+          {
+            "value": 1,
+            "label": "Blue"
+          },
+          {
+            "value": 2,
+            "label": "Green"
+          },
+          {
+            "value": 3,
+            "label": "Cyan"
+          },
+          {
+            "value": 4,
+            "label": "Red"
+          },
+          {
+            "value": 5,
+            "label": "Magenta"
+          },
+          {
+            "value": 6,
+            "label": "Yellow"
+          },
+          {
+            "value": 7,
+            "label": "White"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "GPIConfig",
+        "label": "GPI configuration",
+        "area": "GPI / tally",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Mode 00: tallies + output toggle"
+          },
+          {
+            "value": 1,
+            "label": "Mode 01: pass-through + multiview enable"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "ApplyTallyTo",
+        "label": "Apply tally to",
+        "area": "GPI / tally",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Border"
+          },
+          {
+            "value": 1,
+            "label": "Tally Boxes"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "DemoCycleType",
+        "label": "Demo cycle type",
+        "area": "Setup",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "None"
+          },
+          {
+            "value": 1,
+            "label": "Output Select"
+          },
+          {
+            "value": 2,
+            "label": "MV Windows"
+          },
+          {
+            "value": 3,
+            "label": "MV Layouts"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "DemoCycleTime",
+        "label": "Demo cycle time",
+        "area": "Setup",
+        "type": "number",
+        "min": 1,
+        "max": 256,
+        "value": 1
+      },
+      {
+        "field": "UMDForeground",
+        "label": "UMD foreground",
+        "area": "UMDs",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "None"
+          },
+          {
+            "value": 1,
+            "label": "Black (Transparent 50%)"
+          },
+          {
+            "value": 2,
+            "label": "Blue (Transparent 50%)"
+          },
+          {
+            "value": 3,
+            "label": "Green (Transparent 50%)"
+          },
+          {
+            "value": 4,
+            "label": "Cyan (Transparent 50%)"
+          },
+          {
+            "value": 5,
+            "label": "Red (Transparent 50%)"
+          },
+          {
+            "value": 6,
+            "label": "Magenta (Transparent 50%)"
+          },
+          {
+            "value": 7,
+            "label": "Yellow (Transparent 50%)"
+          },
+          {
+            "value": 8,
+            "label": "White (Transparent 50%)"
+          },
+          {
+            "value": 9,
+            "label": "Black (Transparent 25%)"
+          },
+          {
+            "value": 10,
+            "label": "Blue (Transparent 25%)"
+          },
+          {
+            "value": 11,
+            "label": "Green (Transparent 25%)"
+          },
+          {
+            "value": 12,
+            "label": "Cyan (Transparent 25%)"
+          },
+          {
+            "value": 13,
+            "label": "Red (Transparent 25%)"
+          },
+          {
+            "value": 14,
+            "label": "Magenta (Transparent 25%)"
+          },
+          {
+            "value": 15,
+            "label": "Yellow (Transparent 25%)"
+          },
+          {
+            "value": 16,
+            "label": "White (Transparent 25%)"
+          },
+          {
+            "value": 17,
+            "label": "Black (Transparent 0%)"
+          },
+          {
+            "value": 18,
+            "label": "Blue (Transparent 0%)"
+          },
+          {
+            "value": 19,
+            "label": "Green (Transparent 0%)"
+          },
+          {
+            "value": 20,
+            "label": "Cyan (Transparent 0%)"
+          },
+          {
+            "value": 21,
+            "label": "Red (Transparent 0%)"
+          },
+          {
+            "value": 22,
+            "label": "Magenta (Transparent 0%)"
+          },
+          {
+            "value": 23,
+            "label": "Yellow (Transparent 0%)"
+          },
+          {
+            "value": 24,
+            "label": "White (Transparent 0%)"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "UMDBackground",
+        "label": "UMD background",
+        "area": "UMDs",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "None"
+          },
+          {
+            "value": 1,
+            "label": "Black (Transparent 50%)"
+          },
+          {
+            "value": 2,
+            "label": "Blue (Transparent 50%)"
+          },
+          {
+            "value": 3,
+            "label": "Green (Transparent 50%)"
+          },
+          {
+            "value": 4,
+            "label": "Cyan (Transparent 50%)"
+          },
+          {
+            "value": 5,
+            "label": "Red (Transparent 50%)"
+          },
+          {
+            "value": 6,
+            "label": "Magenta (Transparent 50%)"
+          },
+          {
+            "value": 7,
+            "label": "Yellow (Transparent 50%)"
+          },
+          {
+            "value": 8,
+            "label": "White (Transparent 50%)"
+          },
+          {
+            "value": 9,
+            "label": "Black (Transparent 25%)"
+          },
+          {
+            "value": 10,
+            "label": "Blue (Transparent 25%)"
+          },
+          {
+            "value": 11,
+            "label": "Green (Transparent 25%)"
+          },
+          {
+            "value": 12,
+            "label": "Cyan (Transparent 25%)"
+          },
+          {
+            "value": 13,
+            "label": "Red (Transparent 25%)"
+          },
+          {
+            "value": 14,
+            "label": "Magenta (Transparent 25%)"
+          },
+          {
+            "value": 15,
+            "label": "Yellow (Transparent 25%)"
+          },
+          {
+            "value": 16,
+            "label": "White (Transparent 25%)"
+          },
+          {
+            "value": 17,
+            "label": "Black (Transparent 0%)"
+          },
+          {
+            "value": 18,
+            "label": "Blue (Transparent 0%)"
+          },
+          {
+            "value": 19,
+            "label": "Green (Transparent 0%)"
+          },
+          {
+            "value": 20,
+            "label": "Cyan (Transparent 0%)"
+          },
+          {
+            "value": 21,
+            "label": "Red (Transparent 0%)"
+          },
+          {
+            "value": 22,
+            "label": "Magenta (Transparent 0%)"
+          },
+          {
+            "value": 23,
+            "label": "Yellow (Transparent 0%)"
+          },
+          {
+            "value": 24,
+            "label": "White (Transparent 0%)"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "OSFormatForeground",
+        "label": "Format status foreground",
+        "area": "Control",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "None"
+          },
+          {
+            "value": 1,
+            "label": "Black (Transparent 50%)"
+          },
+          {
+            "value": 2,
+            "label": "Blue (Transparent 50%)"
+          },
+          {
+            "value": 3,
+            "label": "Green (Transparent 50%)"
+          },
+          {
+            "value": 4,
+            "label": "Cyan (Transparent 50%)"
+          },
+          {
+            "value": 5,
+            "label": "Red (Transparent 50%)"
+          },
+          {
+            "value": 6,
+            "label": "Magenta (Transparent 50%)"
+          },
+          {
+            "value": 7,
+            "label": "Yellow (Transparent 50%)"
+          },
+          {
+            "value": 8,
+            "label": "White (Transparent 50%)"
+          },
+          {
+            "value": 9,
+            "label": "Black (Transparent 25%)"
+          },
+          {
+            "value": 10,
+            "label": "Blue (Transparent 25%)"
+          },
+          {
+            "value": 11,
+            "label": "Green (Transparent 25%)"
+          },
+          {
+            "value": 12,
+            "label": "Cyan (Transparent 25%)"
+          },
+          {
+            "value": 13,
+            "label": "Red (Transparent 25%)"
+          },
+          {
+            "value": 14,
+            "label": "Magenta (Transparent 25%)"
+          },
+          {
+            "value": 15,
+            "label": "Yellow (Transparent 25%)"
+          },
+          {
+            "value": 16,
+            "label": "White (Transparent 25%)"
+          },
+          {
+            "value": 17,
+            "label": "Black (Transparent 0%)"
+          },
+          {
+            "value": 18,
+            "label": "Blue (Transparent 0%)"
+          },
+          {
+            "value": 19,
+            "label": "Green (Transparent 0%)"
+          },
+          {
+            "value": 20,
+            "label": "Cyan (Transparent 0%)"
+          },
+          {
+            "value": 21,
+            "label": "Red (Transparent 0%)"
+          },
+          {
+            "value": 22,
+            "label": "Magenta (Transparent 0%)"
+          },
+          {
+            "value": 23,
+            "label": "Yellow (Transparent 0%)"
+          },
+          {
+            "value": 24,
+            "label": "White (Transparent 0%)"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "OSFormatBackground",
+        "label": "Format status background",
+        "area": "Control",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "None"
+          },
+          {
+            "value": 1,
+            "label": "Black (Transparent 50%)"
+          },
+          {
+            "value": 2,
+            "label": "Blue (Transparent 50%)"
+          },
+          {
+            "value": 3,
+            "label": "Green (Transparent 50%)"
+          },
+          {
+            "value": 4,
+            "label": "Cyan (Transparent 50%)"
+          },
+          {
+            "value": 5,
+            "label": "Red (Transparent 50%)"
+          },
+          {
+            "value": 6,
+            "label": "Magenta (Transparent 50%)"
+          },
+          {
+            "value": 7,
+            "label": "Yellow (Transparent 50%)"
+          },
+          {
+            "value": 8,
+            "label": "White (Transparent 50%)"
+          },
+          {
+            "value": 9,
+            "label": "Black (Transparent 25%)"
+          },
+          {
+            "value": 10,
+            "label": "Blue (Transparent 25%)"
+          },
+          {
+            "value": 11,
+            "label": "Green (Transparent 25%)"
+          },
+          {
+            "value": 12,
+            "label": "Cyan (Transparent 25%)"
+          },
+          {
+            "value": 13,
+            "label": "Red (Transparent 25%)"
+          },
+          {
+            "value": 14,
+            "label": "Magenta (Transparent 25%)"
+          },
+          {
+            "value": 15,
+            "label": "Yellow (Transparent 25%)"
+          },
+          {
+            "value": 16,
+            "label": "White (Transparent 25%)"
+          },
+          {
+            "value": 17,
+            "label": "Black (Transparent 0%)"
+          },
+          {
+            "value": 18,
+            "label": "Blue (Transparent 0%)"
+          },
+          {
+            "value": 19,
+            "label": "Green (Transparent 0%)"
+          },
+          {
+            "value": 20,
+            "label": "Cyan (Transparent 0%)"
+          },
+          {
+            "value": 21,
+            "label": "Red (Transparent 0%)"
+          },
+          {
+            "value": 22,
+            "label": "Magenta (Transparent 0%)"
+          },
+          {
+            "value": 23,
+            "label": "Yellow (Transparent 0%)"
+          },
+          {
+            "value": 24,
+            "label": "White (Transparent 0%)"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "TallyTransparency",
+        "label": "Tally transparency",
+        "area": "GPI / tally",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "0%"
+          },
+          {
+            "value": 1,
+            "label": "25%"
+          },
+          {
+            "value": 2,
+            "label": "50%"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "UMDs_W1_TSL_Address",
+        "label": "Window 1 TSL address",
+        "area": "UMDs",
+        "type": "number",
+        "min": 0,
+        "max": 127,
+        "value": 0
+      },
+      {
+        "field": "UMDs_W2_TSL_Address",
+        "label": "Window 2 TSL address",
+        "area": "UMDs",
+        "type": "number",
+        "min": 0,
+        "max": 127,
+        "value": 0
+      },
+      {
+        "field": "UMDs_W3_TSL_Address",
+        "label": "Window 3 TSL address",
+        "area": "UMDs",
+        "type": "number",
+        "min": 0,
+        "max": 127,
+        "value": 0
+      },
+      {
+        "field": "UMDs_W4_TSL_Address",
+        "label": "Window 4 TSL address",
+        "area": "UMDs",
+        "type": "number",
+        "min": 0,
+        "max": 127,
+        "value": 0
+      },
+      {
+        "field": "VS1",
+        "label": "Window 1 input source",
+        "area": "Window routing",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Input 1"
+          },
+          {
+            "value": 1,
+            "label": "Input 2"
+          },
+          {
+            "value": 2,
+            "label": "Input 3"
+          },
+          {
+            "value": 3,
+            "label": "Input 4"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "VS2",
+        "label": "Window 2 input source",
+        "area": "Window routing",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Input 1"
+          },
+          {
+            "value": 1,
+            "label": "Input 2"
+          },
+          {
+            "value": 2,
+            "label": "Input 3"
+          },
+          {
+            "value": 3,
+            "label": "Input 4"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "VS3",
+        "label": "Window 3 input source",
+        "area": "Window routing",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Input 1"
+          },
+          {
+            "value": 1,
+            "label": "Input 2"
+          },
+          {
+            "value": 2,
+            "label": "Input 3"
+          },
+          {
+            "value": 3,
+            "label": "Input 4"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "VS4",
+        "label": "Window 4 input source",
+        "area": "Window routing",
+        "type": "select",
+        "options": [
+          {
+            "value": 0,
+            "label": "Input 1"
+          },
+          {
+            "value": 1,
+            "label": "Input 2"
+          },
+          {
+            "value": 2,
+            "label": "Input 3"
+          },
+          {
+            "value": 3,
+            "label": "Input 4"
+          }
+        ],
+        "value": 0
+      },
+      {
+        "field": "AM_Left1",
+        "label": "Window 1 pairs on left",
+        "area": "Audio meters",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "value": 0
+      },
+      {
+        "field": "AM_Right1",
+        "label": "Window 1 pairs on right",
+        "area": "Audio meters",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "value": 0
+      },
+      {
+        "field": "AM_Left2",
+        "label": "Window 2 pairs on left",
+        "area": "Audio meters",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "value": 0
+      },
+      {
+        "field": "AM_Right2",
+        "label": "Window 2 pairs on right",
+        "area": "Audio meters",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "value": 0
+      },
+      {
+        "field": "AM_Left3",
+        "label": "Window 3 pairs on left",
+        "area": "Audio meters",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "value": 0
+      },
+      {
+        "field": "AM_Right3",
+        "label": "Window 3 pairs on right",
+        "area": "Audio meters",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "value": 0
+      },
+      {
+        "field": "AM_Left4",
+        "label": "Window 4 pairs on left",
+        "area": "Audio meters",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "value": 0
+      },
+      {
+        "field": "AM_Right4",
+        "label": "Window 4 pairs on right",
+        "area": "Audio meters",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "value": 0
+      },
+      {
+        "field": "AM_Combination",
+        "label": "Meter combination",
+        "area": "Audio meters",
+        "type": "select",
+        "options": [
+          {
+            "value": 1,
+            "label": "Bar only"
+          },
+          {
+            "value": 2,
+            "label": "Float only"
+          },
+          {
+            "value": 3,
+            "label": "Bar and Float"
+          }
+        ],
+        "value": 1
+      },
+      {
+        "field": "AM_YellowStart",
+        "label": "Yellow Start (-dBFS)",
+        "area": "Audio meters",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.5,
+        "value": 0
+      },
+      {
+        "field": "AM_GreenStart",
+        "label": "Green Start (-dBFS)",
+        "area": "Audio meters",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.5,
+        "value": 0
+      },
+      {
+        "field": "UMD_W1",
+        "label": "Window 1 UMD text",
+        "area": "UMDs",
+        "type": "text",
+        "maxLength": 16,
+        "value": ""
+      },
+      {
+        "field": "UMD_W2",
+        "label": "Window 2 UMD text",
+        "area": "UMDs",
+        "type": "text",
+        "maxLength": 16,
+        "value": ""
+      },
+      {
+        "field": "UMD_W3",
+        "label": "Window 3 UMD text",
+        "area": "UMDs",
+        "type": "text",
+        "maxLength": 16,
+        "value": ""
+      },
+      {
+        "field": "UMD_W4",
+        "label": "Window 4 UMD text",
+        "area": "UMDs",
+        "type": "text",
+        "maxLength": 16,
+        "value": ""
+      },
+      {
+        "field": "UMDs_All_Enable",
+        "label": "All window UMDs",
+        "area": "UMDs",
+        "type": "group_toggle",
+        "value": 1,
+        "state_options": [
+          { "value": 0, "label": "All Off" },
+          { "value": 1, "label": "All On" },
+          { "value": 2, "label": "Mixed" }
+        ],
+        "actions": [
+          { "id": "all_on", "label": "All On", "value": 1 },
+          { "id": "all_off", "label": "All Off", "value": 0 }
+        ]
+      },
+      {
+        "field": "MV_HFlip_All_Enable",
+        "label": "All windows horizontal flip",
+        "area": "Multiview flip",
+        "type": "group_toggle",
+        "value": 0,
+        "state_options": [
+          { "value": 0, "label": "All Off" },
+          { "value": 1, "label": "All On" },
+          { "value": 2, "label": "Mixed" }
+        ],
+        "actions": [
+          { "id": "all_on", "label": "All On", "value": 1 },
+          { "id": "all_off", "label": "All Off", "value": 0 }
+        ]
+      },
+      {
+        "field": "MV_VFlip_All_Enable",
+        "label": "All windows vertical flip",
+        "area": "Multiview flip",
+        "type": "group_toggle",
+        "value": 0,
+        "state_options": [
+          { "value": 0, "label": "All Off" },
+          { "value": 1, "label": "All On" },
+          { "value": 2, "label": "Mixed" }
+        ],
+        "actions": [
+          { "id": "all_on", "label": "All On", "value": 1 },
+          { "id": "all_off", "label": "All Off", "value": 0 }
+        ]
+      }
+    ]
+  }
+}
